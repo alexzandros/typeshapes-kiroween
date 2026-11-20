@@ -1,0 +1,46 @@
+---
+inclusion: always
+---
+
+# Tech
+
+## OCaml side
+
+- OCaml 5.5.1 in the project-local opam switch `_opam/` (not committed).
+- `ocaml/oshapes.ml` uses compiler-libs (`ocamlcommon.cma`) to parse and
+  type-check source from stdin and print JSON to stdout. The schema is
+  documented at the top of that file. Bump `version` on breaking changes.
+- Build with `make -C ocaml`, test with `make -C ocaml test`. There is no dune
+  or ocamlfind in the switch; keep the build a plain `ocamlc` call.
+- compiler-libs has no stable API. When a constructor changes shape between
+  OCaml versions, fix it in `oshapes.ml` and keep the JSON stable.
+
+## Cuis side
+
+- Cuis Smalltalk 7.9 (image at
+  `../Cuis-Smalltalk-Dev/CuisImage/Cuis7.9-8257.image`), Morphic 3.
+- Drawing uses the vector canvas. Every shape morph is a `BoxMorph` subclass
+  that answers `true` to `requiresVectorCanvas`; otherwise it is drawn on the
+  bitmap canvas, which has no path API and fails.
+- Path drawing: `aCanvas strokeWidth:color:fillColor:do:` with
+  `circleCenter:radius:`, `ellipseCenter:radius:`, `moveTo:`/`lineTo:` style
+  path calls inside the block, in the morph's own coordinates.
+- Subprocesses: OSProcess (`OSProcess waitForCommand:`), already in the image
+  with `UnixOSProcessPlugin`. Quote every path put into a shell command.
+- JSON: the image's `Json` class (`Json readFrom: aStream`) answers
+  dictionaries and arrays.
+- Code lives in the `TypeShapes` package, saved as `cuis/TypeShapes.pck.st`.
+  Save the package after each working change; saving the image is not enough
+  for version control.
+
+## Working with the live image through MCP
+
+- `evaluate` runs code inside the VM with no sandbox. A bad primitive or a
+  malformed object can segfault the VM and drop the MCP connection.
+- Never change a class's superclass with `superclass:`. Always send the full
+  class definition message (`BoxMorph subclass: #Foo instanceVariableNames: ...`)
+  so instances get the right layout. Doing otherwise crashed the VM once.
+- Morph drawing errors do not raise; the morph turns into a red box with a
+  yellow cross. Take a screenshot after every visual change.
+- Morph extent setters live on `BoxMorph` (`morphExtent:`), not `Morph`.
+  `Point` has no `min`; use `p x min: p y`.

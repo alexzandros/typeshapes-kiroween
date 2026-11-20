@@ -1,0 +1,63 @@
+# Tasks: OCaml Type Shapes
+
+- [x] 1. Helper: type-check OCaml and print JSON
+  - `ocaml/oshapes.ml`, `ocaml/Makefile`, `ocaml/test.sh`, `ocaml/examples/tour.ml`
+  - _Requirements: 1.1, 6.2, 8, 9.2_
+
+- [ ] 2. Cuis package skeleton
+  - Create package `TypeShapes` and the five class categories; save to
+    `cuis/TypeShapes.pck.st`.
+  - _Requirements: 11.3_
+
+- [ ] 3. Model
+  - [ ] 3.1 `TSType` hierarchy and `fromJson:` for every `k`, unknown `k` → `TSUnsupported`
+  - [ ] 3.2 `TSArrow` flattening, `variables`, `hasPhantomResult`
+  - [ ] 3.3 `TSItem` hierarchy from item JSON
+  - [ ] 3.4 `TSModelTest`
+  - _Requirements: 6.2, 6.3, 10.1_
+
+- [ ] 4. Bridge
+  - [ ] 4.1 `TSBridge` with repository root, helper path, shell quoting
+  - [ ] 4.2 `itemsFor:` via temp files, `timeout 10`, Json parsing, cleanup
+  - [ ] 4.3 Error items for missing helper, timeout, bad JSON, wrong version
+  - [ ] 4.4 `TSBridgeTest`
+  - _Requirements: 1.1, 1.2, 1.3, 1.5_
+
+- [ ] 5. Shape morphs, part 1
+  - [ ] 5.1 `TSShapeMorph` base (vector canvas, layout, silhouette protocol)
+  - [ ] 5.2 `TSAtomMorph` for the six atoms; screenshot check
+  - [ ] 5.3 `TSGhostMorph` and ghost palette
+  - [ ] 5.4 `TSCrateMorph`
+  - [ ] 5.5 `TSShapeFactory` for atoms, ghosts, crates
+  - _Requirements: 3, 6.1, 6.2, 10.1_
+
+- [ ] 6. Shape morphs, part 2
+  - [ ] 6.1 `TSSocketMorph` and `TSMachineMorph`, including nested machines,
+        labels, optional rims, hollow plug
+  - [ ] 6.2 `TSTrayMorph`
+  - [ ] 6.3 `TSContainerMorph` (list, array, option, ref, other)
+  - [ ] 6.4 `TSPuppetMorph` (sealed and torn)
+  - _Requirements: 4, 5, 6.3, 8_
+
+- [ ] 7. Cards and sparks
+  - [ ] 7.1 `TSCardMorph` for variants and records, mutable drawers
+  - [ ] 7.2 `TSRecursionMorph` and recursion detection in the factory context
+  - [ ] 7.3 `TSSparkMorph`
+  - _Requirements: 7, 9.1_
+
+- [ ] 8. Workbench
+  - [ ] 8.1 `TSWorkbench` window: code pane, Check, results pane
+  - [ ] 8.2 `TSResultRowMorph` with name, printed type, diagram, per-row isolation
+  - [ ] 8.3 Background checking and safe UI update
+  - [ ] 8.4 Examples menu from `ocaml/examples/`
+  - _Requirements: 1.1, 1.4, 2, 10.2, 11.1_
+
+- [ ] 9. Legend
+  - `TSLegendMorph` with every design-language term
+  - _Requirements: 11.2_
+
+- [ ] 10. Tests and demo polish
+  - [ ] 10.1 `TSMorphTest` offscreen drawing of all of `tour.ml`
+  - [ ] 10.2 Screenshots into `docs/`
+  - [ ] 10.3 README: build, load, open; save package
+  - _Requirements: 11.3, 11.4_

@@ -1,0 +1,6 @@
+_opam/
+ocaml/_build/
+*.cmi
+*.cmo
+*.cmx
+*.o
