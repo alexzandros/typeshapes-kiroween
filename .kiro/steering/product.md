@@ -41,6 +41,12 @@ Submission period ends December 4, 2026.
   first-class modules, classes. Anything unsupported is drawn as a sealed
   crate with its printed type, never as a crash.
 
+## Decisions
+
+- Name: TypeShapes. Licence: MIT.
+- The repo stays local. Do not add a git remote or publish anywhere until the
+  user says so.
+
 ## Tone
 
 Halloween-flavoured but readable: type variables are ghosts, errors are
