@@ -1,4 +1,4 @@
-'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 5:37:41 pm'!
+'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 6:01:44 pm'!
 'Description TypeShapes draws OCaml''s inferred types as shapes. It runs the oshapes helper (ocaml/ in the repository) through OSProcess and reads its JSON.'!
 !provides: 'TypeShapes' '0.0.0'!
 !requires: 'OSProcess' '0.0.0' '*.*.*'!
@@ -11,7 +11,7 @@ SystemOrganization addCategory: #'TypeShapes-Tests'!
 
 !classDefinition: #TSShapeMorph category: #'TypeShapes-Morphs'!
 BoxMorph subclass: #TSShapeMorph
-	instanceVariableNames: 'type context'
+	instanceVariableNames: 'type context isHole'
 	classVariableNames: ''
 	poolDictionaries: ''
 	category: 'TypeShapes-Morphs'!
@@ -29,6 +29,16 @@ TSShapeMorph subclass: #TSAtomMorph
 TSAtomMorph class
 	instanceVariableNames: ''!
 
+!classDefinition: #TSContainerMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSContainerMorph
+	instanceVariableNames: 'content cells'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSContainerMorph class' category: #'TypeShapes-Morphs'!
+TSContainerMorph class
+	instanceVariableNames: ''!
+
 !classDefinition: #TSCrateMorph category: #'TypeShapes-Morphs'!
 TSShapeMorph subclass: #TSCrateMorph
 	instanceVariableNames: 'label'
@@ -39,6 +49,16 @@ TSShapeMorph subclass: #TSCrateMorph
 TSCrateMorph class
 	instanceVariableNames: ''!
 
+!classDefinition: #TSDeckSheetMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSDeckSheetMorph
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSDeckSheetMorph class' category: #'TypeShapes-Morphs'!
+TSDeckSheetMorph class
+	instanceVariableNames: ''!
+
 !classDefinition: #TSGhostMorph category: #'TypeShapes-Morphs'!
 TSShapeMorph subclass: #TSGhostMorph
 	instanceVariableNames: ''
@@ -47,6 +67,46 @@ TSShapeMorph subclass: #TSGhostMorph
 	category: 'TypeShapes-Morphs'!
 !classDefinition: 'TSGhostMorph class' category: #'TypeShapes-Morphs'!
 TSGhostMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSMachineMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSMachineMorph
+	instanceVariableNames: 'bodyRight seams middle sockets plug'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSMachineMorph class' category: #'TypeShapes-Morphs'!
+TSMachineMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSPuppetMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSPuppetMorph
+	instanceVariableNames: 'buttons panelRight'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSPuppetMorph class' category: #'TypeShapes-Morphs'!
+TSPuppetMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSSocketMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSSocketMorph
+	instanceVariableNames: 'label inner'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSSocketMorph class' category: #'TypeShapes-Morphs'!
+TSSocketMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSTrayMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSTrayMorph
+	instanceVariableNames: 'separators'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSTrayMorph class' category: #'TypeShapes-Morphs'!
+TSTrayMorph class
 	instanceVariableNames: ''!
 
 !classDefinition: #TSBridgeTest category: #'TypeShapes-Tests'!
@@ -221,7 +281,7 @@ TSVariantCase class
 
 !classDefinition: #TSShapeContext category: #'TypeShapes-Morphs'!
 Object subclass: #TSShapeContext
-	instanceVariableNames: 'ghostColors recursiveName'
+	instanceVariableNames: 'ghostColors recursiveName rootType'
 	classVariableNames: ''
 	poolDictionaries: ''
 	category: 'TypeShapes-Morphs'!
@@ -270,18 +330,54 @@ drawCentered: aString on: aCanvas font: aFont color: aColor in: aRectangle
 		font: aFont
 		color: aColor! !
 
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+drawDashedFrom: start to: end on: aCanvas color: aColor width: w
+	"A dashed straight line: 4 drawn, 3 skipped."
+	| length direction position |
+	length := start dist: end.
+	length = 0 ifTrue: [ ^ self ].
+	direction := (end - start) / length.
+	position := 0.
+	[ position < length ] whileTrue: [
+		aCanvas
+			line: start + (direction * position)
+			to: start + (direction * ((position + 4) min: length))
+			width: w
+			color: aColor.
+		position := position + 7 ]! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+drawDashedRect: r on: aCanvas color: aColor width: w
+	self drawDashedFrom: r topLeft to: r topRight on: aCanvas color: aColor width: w.
+	self drawDashedFrom: r topRight to: r bottomRight on: aCanvas color: aColor width: w.
+	self drawDashedFrom: r bottomRight to: r bottomLeft on: aCanvas color: aColor width: w.
+	self drawDashedFrom: r bottomLeft to: r topLeft on: aCanvas color: aColor width: w! !
+
 !TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 drawDetailsOn: aCanvas
 	"Letters, eyes, planks: anything drawn on top of the outline."! !
 
-!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
 drawOn: aCanvas
+	"A hole keeps the silhouette but is dark inside, rimmed in the shape's colour."
 	aCanvas
-		strokeWidth: self strokeWidth
-		color: self strokeColor
-		fillColor: self fillColor
+		strokeWidth: (self isHole ifTrue: [ self strokeWidth max: 2.5 ] ifFalse: [ self strokeWidth ])
+		color: (self isHole ifTrue: [ self holeRimColor ] ifFalse: [ self strokeColor ])
+		fillColor: (self isHole ifTrue: [ TSTheme holeColor ] ifFalse: [ self fillColor ])
 		do: [ self silhouetteOn: aCanvas in: self shapeRect ].
 	self drawDetailsOn: aCanvas! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+drawPanel: r on: aCanvas fill: fillColor radius: radius
+	aCanvas
+		strokeWidth: 1.5
+		color: TSTheme frameColor
+		fillColor: fillColor
+		do: [ aCanvas roundRectangleMinX: r left maxX: r right minY: r top maxY: r bottom rx: radius ry: radius ]! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+drawString: aString at: aPoint on: aCanvas font: aFont color: aColor
+	aCanvas drawString: aString at: aPoint font: aFont color: aColor! !
 
 !TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 fillColor
@@ -318,6 +414,34 @@ layoutShape
 !TSShapeMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 naturalExtent
 	^ 30 @ 30! !
+
+!TSShapeMorph methodsFor: 'holes' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+beHole
+	isHole := true.
+	self redrawNeeded! !
+
+!TSShapeMorph methodsFor: 'holes' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+canBeHole
+	"Leaf shapes can be drawn as a hole cut in their own silhouette."
+	^ false! !
+
+!TSShapeMorph methodsFor: 'holes' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+holeRimColor
+	^ self fillColor alpha: 1! !
+
+!TSShapeMorph methodsFor: 'holes' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+isHole
+	^ isHole == true! !
+
+!TSShapeMorph methodsFor: 'parts' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+place: aMorph at: aPoint
+	aMorph morphPosition: aPoint.
+	self addMorph: aMorph.
+	^ aMorph! !
+
+!TSShapeMorph methodsFor: 'parts' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+shapeFor: aType
+	^ TSShapeFactory morphFor: aType in: context! !
 
 !TSShapeMorph class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 type: aType context: aContext
@@ -376,6 +500,128 @@ strokeColor
 strokeWidth
 	^ self isUnit ifTrue: [ 5 ] ifFalse: [ 2 ]! !
 
+!TSAtomMorph methodsFor: 'holes' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+canBeHole
+	^ true! !
+
+!TSAtomMorph methodsFor: 'holes' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+holeRimColor
+	^ TSTheme atomColorFor: self atomName! !
+
+!TSContainerMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+kind
+	"list, array, option and ref have their own drawing; any other constructor is a labelled crate with windows."
+	^ (#('list' 'array' 'option' 'ref') includes: type baseName)
+		ifTrue: [ type baseName ]
+		ifFalse: [ 'other' ]! !
+
+!TSContainerMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+tagText
+	^ type baseName! !
+
+!TSContainerMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+layoutArrayAt: origin
+	"A row of equal cells."
+	| x m |
+	x := origin x.
+	3 timesRepeat: [
+		m := self place: (self shapeFor: type args first) at: x @ origin y.
+		x := x + m morphExtent x + 8.
+		cells add: x - 4 ].
+	cells removeLast.
+	^ (x - 8 - origin x) @ m morphExtent y! !
+
+!TSContainerMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:43:44 pm (UTC)'!
+layoutListAt: origin
+	"A deck: three offset sheets, any number of these. Sheets are opaque so see-through ghosts do not blur together."
+	| m |
+	#(14 7 0) do: [ :offset |
+		m := self place: (TSDeckSheetMorph type: type args first context: context) at: origin + offset ].
+	^ m morphExtent + 14! !
+
+!TSContainerMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+layoutOptionAt: origin
+	"The shape on one side of a dashed line, nothing on the other: maybe."
+	| m emptyW |
+	m := self place: (self shapeFor: type args first) at: origin.
+	emptyW := (m morphExtent x min: 40) max: 34.
+	cells add: origin x + m morphExtent x + 5.
+	^ (m morphExtent x + 10 + emptyW) @ m morphExtent y! !
+
+!TSContainerMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+layoutOtherAt: origin
+	"One window per type parameter."
+	| x maxH m |
+	type args isEmpty ifTrue: [ ^ 0 @ 0 ].
+	x := origin x.
+	maxH := 0.
+	type args do: [ :each |
+		m := self place: (self shapeFor: each) at: (x + 4) @ (origin y + 4).
+		cells add: (x @ origin y extent: m morphExtent + 8).
+		maxH := maxH max: m morphExtent y + 8.
+		x := x + m morphExtent x + 12 ].
+	^ (x - 4 - origin x) @ maxH! !
+
+!TSContainerMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+layoutRefAt: origin
+	"A box with a lid: a cell you can open and change."
+	^ (self place: (self shapeFor: type args first) at: origin) morphExtent! !
+
+!TSContainerMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+layoutShape
+	| pad font tagH kind top ext w h |
+	self removeAllMorphs.
+	pad := 6.
+	font := TSTheme smallFont.
+	tagH := font lineSpacing ceiling + 2.
+	kind := self kind.
+	cells := OrderedCollection new.
+	top := kind = 'ref' ifTrue: [ pad + 10 ] ifFalse: [ pad ].
+	ext := (type args isEmpty and: [ kind ~= 'other' ])
+		ifTrue: [ 0 @ 0 ]
+		ifFalse: [ self perform: ('layout', kind capitalized, 'At:') asSymbol with: pad @ top ].
+	content := (pad @ top) extent: ext.
+	w := (ext x + (2 * pad)) max: (font widthOfString: self tagText) ceiling + (2 * pad).
+	h := top + ext y + 4 + tagH.
+	self morphExtent: w ceiling @ h ceiling! !
+
+!TSContainerMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+drawOn: aCanvas
+	| r kind font tagH |
+	r := 1 @ 1 corner: self morphExtent - 1.
+	kind := self kind.
+	self drawPanel: r on: aCanvas fill: TSTheme containerColor radius: 6.
+	kind = 'array' ifTrue: [
+		cells do: [ :cx |
+			aCanvas line: cx @ content top to: cx @ content bottom width: 1.5 color: TSTheme frameColor ] ].
+	kind = 'option' ifTrue: [
+		cells do: [ :cx |
+			self drawDashedFrom: cx @ content top to: cx @ content bottom on: aCanvas color: TSTheme frameColor width: 1.5 ].
+		self
+			drawCentered: 'none'
+			on: aCanvas
+			font: TSTheme smallFont
+			color: (TSTheme frameColor alpha: 0.8)
+			in: ((cells first + 4) @ content top corner: content right @ content bottom) ].
+	kind = 'ref' ifTrue: [
+		aCanvas
+			strokeWidth: 1.5
+			color: TSTheme frameColor
+			fillColor: TSTheme trayColor
+			do: [ aCanvas roundRectangleMinX: r left + 2 maxX: r right - 2 minY: r top + 2 maxY: r top + 11 rx: 3 ry: 3 ].
+		aCanvas strokeWidth: 1.5 color: TSTheme frameColor fillColor: TSTheme ink do: [
+			aCanvas circleCenter: (r left + 9) @ (r top + 6.5) radius: 3 ] ].
+	kind = 'other' ifTrue: [
+		cells do: [ :cell | self drawPanel: cell on: aCanvas fill: (TSTheme hex: '1C1F3F') radius: 4 ] ].
+	font := TSTheme smallFont.
+	tagH := font lineSpacing ceiling + 2.
+	self
+		drawCentered: self tagText
+		on: aCanvas
+		font: font
+		color: TSTheme ink
+		in: (0 @ (self morphExtent y - tagH - 2) extent: self morphExtent x @ tagH)! !
+
 !TSCrateMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
 setLabel: aString
 	label := aString! !
@@ -416,20 +662,33 @@ label: aString context: aContext
 	"A crate for something that has no type of its own here, such as a name."
 	^ self new setLabel: aString; setType: nil context: aContext; yourself! !
 
-!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
+!TSDeckSheetMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:43:44 pm (UTC)'!
+layoutShape
+	"One opaque sheet of a list's deck, holding one copy of the element shape."
+	| s |
+	self removeAllMorphs.
+	s := self place: (self shapeFor: type) at: 4 @ 4.
+	self morphExtent: s morphExtent + 8! !
+
+!TSDeckSheetMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:43:44 pm (UTC)'!
+drawOn: aCanvas
+	self drawPanel: (1 @ 1 corner: self morphExtent - 1) on: aCanvas fill: TSTheme trayColor radius: 5! !
+
+!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
 drawDetailsOn: aCanvas
-	"Two eyes, and the ghost's letter on its body."
-	| r eyeY |
+	"Two eyes, and the ghost's letter on its body. In a hole they glow in the ghost's colour."
+	| r eyeY ink |
 	r := self shapeRect.
+	ink := self isHole ifTrue: [ self ghostColor ] ifFalse: [ TSTheme darkInk ].
 	eyeY := r top + (r width * 0.36).
-	aCanvas strokeWidth: 0.5 color: TSTheme darkInk fillColor: TSTheme darkInk do: [
+	aCanvas strokeWidth: 0.5 color: ink fillColor: ink do: [
 		aCanvas ellipseCenter: (r left + (r width * 0.33)) @ eyeY radius: 2.5 @ 3.5.
 		aCanvas ellipseCenter: (r left + (r width * 0.67)) @ eyeY radius: 2.5 @ 3.5 ].
 	self
 		drawCentered: type name
 		on: aCanvas
 		font: TSTheme ghostFont
-		color: TSTheme darkInk
+		color: ink
 		in: (r left @ (eyeY + 4) corner: r right @ (r bottom - 6))! !
 
 !TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
@@ -469,6 +728,218 @@ strokeColor
 !TSGhostMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
 naturalExtent
 	^ 42 @ 50! !
+
+!TSGhostMorph methodsFor: 'holes' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+canBeHole
+	^ true! !
+
+!TSGhostMorph methodsFor: 'holes' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+holeRimColor
+	^ self ghostColor! !
+
+!TSMachineMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:57:18 pm (UTC)'!
+isNeverDelivering
+	"Only the whole value's type can promise a ghost nobody feeds, as in 'a -> 'b. Inside ('a -> 'b) -> 'a list -> 'b list the caller decides what 'b is."
+	^ context notNil and: [ (context isRoot: type) and: [ type hasPhantomResult ] ]! !
+
+!TSMachineMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:58:28 pm (UTC)'!
+layoutShape
+	"Sockets stacked on the left, one plug on the right, a seam between sockets: feeding one gives back a smaller machine."
+	| pad gap socketsW socketsH h y plugExt |
+	self removeAllMorphs.
+	pad := 8.
+	gap := 10.
+	sockets := type steps collect: [ :each | TSSocketMorph type: each arg context: context label: each label ].
+	plug := self shapeFor: type result.
+	(self isNeverDelivering and: [ plug canBeHole ]) ifTrue: [ plug beHole ].
+	socketsW := sockets inject: 0 into: [ :m :each | m max: each morphExtent x ].
+	socketsH := (sockets inject: 0 into: [ :m :each | m + each morphExtent y ]) + (gap * (sockets size - 1)).
+	plugExt := plug morphExtent.
+	h := (socketsH max: plugExt y) + (2 * pad).
+	y := (h - socketsH) / 2.
+	seams := OrderedCollection new.
+	sockets withIndexDo: [ :each :i |
+		self place: each at: pad @ y rounded.
+		y := y + each morphExtent y.
+		i < sockets size ifTrue: [
+			seams add: y + (gap / 2).
+			y := y + gap ] ].
+	middle := pad + socketsW + 4.
+	bodyRight := pad + socketsW + 26 + (plugExt x / 2).
+	self place: plug at: (bodyRight - (plugExt x / 2)) rounded @ ((h - plugExt y) / 2) rounded.
+	self morphExtent: (bodyRight + (plugExt x / 2) + 2) ceiling @ h ceiling! !
+
+!TSMachineMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:58:28 pm (UTC)'!
+plug
+	^ plug! !
+
+!TSMachineMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:58:28 pm (UTC)'!
+sockets
+	"In argument order, first socket first."
+	^ sockets! !
+
+!TSMachineMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:41:36 pm (UTC)'!
+drawOn: aCanvas
+	"A dark box with an arrow showing the flow from sockets to plug."
+	| r cy |
+	r := 1 @ 1 corner: bodyRight @ (self morphExtent y - 1).
+	self drawPanel: r on: aCanvas fill: TSTheme machineColor radius: 8.
+	seams do: [ :sy |
+		self drawDashedFrom: 4 @ sy to: (bodyRight - 4) @ sy on: aCanvas color: TSTheme frameColor width: 1 ].
+	cy := self morphExtent y / 2.
+	aCanvas strokeWidth: 2.5 color: TSTheme frameColor fillColor: Color transparent do: [
+		aCanvas
+			moveTo: (middle + 4) @ (cy - 7);
+			lineTo: (middle + 12) @ cy;
+			lineTo: (middle + 4) @ (cy + 7) ]! !
+
+!TSPuppetMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+layoutShape
+	"One button per method, each followed by the shape of what it answers."
+	| pad rowGap topBar font buttonW y w |
+	self removeAllMorphs.
+	pad := 8.
+	rowGap := 6.
+	topBar := 16.
+	font := TSTheme codeFont.
+	buttonW := type methods inject: 40 into: [ :m :each | m max: (font widthOfString: '#', each key) ceiling + 18 ].
+	buttons := OrderedCollection new.
+	y := topBar + pad.
+	w := 60.
+	type methods do: [ :each | | s rowH |
+		s := self shapeFor: each value.
+		rowH := s morphExtent y max: 24.
+		buttons add: ('#', each key) -> ((pad @ (y + ((rowH - 22) / 2)) rounded) extent: buttonW @ 22).
+		self place: s at: (pad + buttonW + 10) @ (y + ((rowH - s morphExtent y) / 2)) rounded.
+		w := w max: pad + buttonW + 10 + s morphExtent x.
+		y := y + rowH + rowGap ].
+	type methods isEmpty ifTrue: [ y := y + 16 ].
+	panelRight := w + pad.
+	self morphExtent: (panelRight + (type isOpen ifTrue: [ 28 ] ifFalse: [ 3 ])) ceiling @ (y - rowGap + pad) ceiling! !
+
+!TSPuppetMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+drawOn: aCanvas
+	"A marionette panel. Closed objects have a heavy sealed frame; open ones (..) a torn right edge: anything with at least these buttons fits."
+	| top bottom right n step |
+	top := 16.
+	bottom := self morphExtent y - 2.
+	right := panelRight.
+	aCanvas line: (right * 0.2) @ 3 to: (right * 0.8) @ 3 width: 3 color: TSTheme frameColor.
+	#(0.3 0.5 0.7) do: [ :f |
+		aCanvas line: (right * f) @ 3 to: (right * f) @ top width: 1 color: TSTheme frameColor ].
+	aCanvas
+		strokeWidth: (type isOpen ifTrue: [ 1.5 ] ifFalse: [ 3 ])
+		color: TSTheme frameColor
+		fillColor: TSTheme puppetColor
+		do: [
+			aCanvas moveTo: 2 @ top; lineTo: right @ top.
+			type isOpen
+				ifTrue: [
+					n := ((bottom - top) / 8) floor max: 2.
+					step := (bottom - top) / n.
+					1 to: n do: [ :i |
+						aCanvas lineTo: (right + (i odd ifTrue: [ 7 ] ifFalse: [ 0 ])) @ (top + (i * step)) ] ]
+				ifFalse: [ aCanvas lineTo: right @ bottom ].
+			aCanvas lineTo: 2 @ bottom; closePath ].
+	type isOpen ifTrue: [
+		self
+			drawString: '…'
+			at: (right + 11) @ ((top + bottom) / 2 - 10)
+			on: aCanvas
+			font: TSTheme ghostFont
+			color: TSTheme ink ].
+	buttons do: [ :each |
+		aCanvas
+			strokeWidth: 1.5
+			color: TSTheme frameColor
+			fillColor: (TSTheme hex: '8E5FB0')
+			do: [ aCanvas roundRectangleMinX: each value left maxX: each value right minY: each value top maxY: each value bottom rx: 11 ry: 11 ].
+		self drawCentered: each key on: aCanvas font: TSTheme codeFont color: TSTheme ink in: each value ]! !
+
+!TSSocketMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 10:41:36 pm (UTC)'!
+setLabel: aString
+	label := aString ifNil: [ '' ]! !
+
+!TSSocketMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:41:36 pm (UTC)'!
+inner
+	"The shape this socket accepts."
+	^ inner! !
+
+!TSSocketMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:41:36 pm (UTC)'!
+labelText
+	"As OCaml writes it in a type: name: or ?name:"
+	label isEmpty ifTrue: [ ^ '' ].
+	^ label, ':'! !
+
+!TSSocketMorph methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:41:36 pm (UTC)'!
+isOptional
+	^ label notEmpty and: [ label first = $? ]! !
+
+!TSSocketMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:41:36 pm (UTC)'!
+layoutShape
+	"A plate with the accepted shape cut into it, and the argument label above."
+	| pad font labelH w |
+	self removeAllMorphs.
+	pad := 5.
+	font := TSTheme smallFont.
+	inner := self shapeFor: type.
+	inner canBeHole ifTrue: [ inner beHole ].
+	labelH := self labelText isEmpty ifTrue: [ 0 ] ifFalse: [ font lineSpacing ceiling + 2 ].
+	w := (inner morphExtent x + (2 * pad)) max: (font widthOfString: self labelText) ceiling + (2 * pad).
+	self place: inner at: ((w - inner morphExtent x) / 2) rounded @ (pad + labelH).
+	self morphExtent: w @ (inner morphExtent y + (2 * pad) + labelH)! !
+
+!TSSocketMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:41:36 pm (UTC)'!
+drawOn: aCanvas
+	"Optional arguments get a dashed rim: you may leave this socket empty."
+	| r plate |
+	r := 1 @ 1 corner: self morphExtent - 1.
+	plate := TSTheme hex: '1C1F3F'.
+	self isOptional
+		ifTrue: [
+			aCanvas fillRectangle: r color: plate.
+			self drawDashedRect: r on: aCanvas color: TSTheme frameColor width: 1.5 ]
+		ifFalse: [ self drawPanel: r on: aCanvas fill: plate radius: 5 ].
+	self labelText isEmpty ifFalse: [
+		self drawString: self labelText at: 5 @ 3 on: aCanvas font: TSTheme smallFont color: TSTheme ink ]! !
+
+!TSSocketMorph class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:41:36 pm (UTC)'!
+type: aType context: aContext label: aString
+	^ self new setLabel: aString; setType: aType context: aContext; yourself! !
+
+!TSTrayMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+layoutShape
+	"Shapes side by side on one tray: this AND that."
+	| pad sepW x h parts |
+	self removeAllMorphs.
+	pad := 6.
+	sepW := 22.
+	parts := type items collect: [ :each | self shapeFor: each ].
+	h := (parts inject: 0 into: [ :m :each | m max: each morphExtent y ]) + (2 * pad) + 4.
+	separators := OrderedCollection new.
+	x := pad.
+	parts withIndexDo: [ :each :i |
+		self place: each at: x @ ((h - 4 - each morphExtent y) / 2) rounded.
+		x := x + each morphExtent x.
+		i < parts size ifTrue: [
+			separators add: x + (sepW / 2).
+			x := x + sepW ] ].
+	self morphExtent: (x + pad) ceiling @ h ceiling! !
+
+!TSTrayMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+drawOn: aCanvas
+	| r cy |
+	r := 1 @ 1 corner: self morphExtent - 1.
+	self drawPanel: r on: aCanvas fill: TSTheme trayColor radius: 6.
+	aCanvas line: 5 @ (r bottom - 4) to: (r right - 5) @ (r bottom - 4) width: 2 color: TSTheme frameColor.
+	cy := (self morphExtent y - 4) / 2.
+	separators do: [ :sx |
+		self
+			drawCentered: '×'
+			on: aCanvas
+			font: TSTheme ghostFont
+			color: TSTheme ink
+			in: ((sx - 10) @ (cy - 10) corner: (sx + 10) @ (cy + 10)) ]! !
 
 !TSBridgeTest methodsFor: 'running' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
 setUp
@@ -533,6 +1004,14 @@ testOutputThatIsNotJson
 	self assert: (items first message includesSubString: 'did not answer JSON').
 	self assert: (items first message includesSubString: 'Segmentation fault')! !
 
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:00:38 pm (UTC)'!
+testRealHelperIgnoresWarnings
+	"OCaml warns that ?sep cannot be erased here; the types must still arrive."
+	| items |
+	items := TSBridge new itemsFor: 'let join ?(sep = ", ") ~words = String.concat sep words;;'.
+	self assert: items first isValue.
+	self assert: items first printed equals: '?sep:string -> words:string list -> string'! !
+
 !TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
 testRealHelperInfersTypes
 	| items |
@@ -546,6 +1025,15 @@ testRealHelperInfersTypes
 testShellQuote
 	self assert: (TSBridge shellQuote: 'plain') equals: '''plain'''.
 	self assert: (TSBridge shellQuote: 'it''s') equals: '''it''\''''s'''! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:00:38 pm (UTC)'!
+testStderrDoesNotSpoilTheJson
+	| items |
+	items := TSBridge new
+		helperPath: (self fakeHelper: 'echo Warning 16 >&2; echo ''{"version":1,"items":[{"kind":"error","message":"fine"}]}''');
+		itemsFor: 'let x = 1;;'.
+	self assert: items size equals: 1.
+	self assert: items first message equals: 'fine'! !
 
 !TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
 testTempFilesAreRemoved
@@ -728,6 +1216,28 @@ assertDrawsCleanly: aMorph
 	canvas fullDraw: aMorph.
 	self deny: aMorph isKnownFailing! !
 
+!TSMorphTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+assertTreeDrawsCleanly: aMorph
+	| form canvas failing |
+	form := Form extent: aMorph morphExtent + 4 depth: 32.
+	canvas := VectorCanvas onForm: form.
+	canvas fullDraw: aMorph.
+	failing := OrderedCollection new.
+	aMorph allMorphsDo: [ :each | each isKnownFailing ifTrue: [ failing add: each ] ].
+	self assert: failing isEmpty! !
+
+!TSMorphTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+from: argType to: resType
+	^ TSArrow label: '' arg: argType res: resType! !
+
+!TSMorphTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+int
+	^ TSConstructor name: 'int' args: #()! !
+
+!TSMorphTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+var: aName
+	^ TSVar name: aName! !
+
 !TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
 testAtomsDraw
 	TSConstructor atomNames do: [ :each | | m |
@@ -742,6 +1252,16 @@ testAtomsHaveDistinctOutlines
 	extents := TSConstructor atomNames collect: [ :each |
 		(TSShapeFactory diagramFor: (TSConstructor name: each args: #())) morphExtent ].
 	self assert: extents asSet size equals: extents size! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+testContainerKinds
+	#('list' 'array' 'option' 'ref' 'Hashtbl.t') do: [ :each | | m |
+		m := TSShapeFactory diagramFor: (TSConstructor name: each args: { self int }).
+		self assert: (m isKindOf: TSContainerMorph).
+		self assertTreeDrawsCleanly: m ].
+	self assert: (TSShapeFactory diagramFor: (TSConstructor name: 'list' args: { self int })) submorphs size equals: 3.
+	self assert: (TSShapeFactory diagramFor: (TSConstructor name: 'Stdlib.ref' args: { self int })) kind equals: 'ref'.
+	self assert: (TSShapeFactory diagramFor: (TSConstructor name: 'Hashtbl.t' args: { self int. self var: 'a' })) submorphs size equals: 2! !
 
 !TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
 testGhostColoursFollowReadingOrder
@@ -758,6 +1278,70 @@ testGhostDraws
 	self assert: (m isKindOf: TSGhostMorph).
 	self assertDrawsCleanly: m! !
 
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+testHigherOrderArgumentIsANestedMachine
+	| m |
+	m := TSShapeFactory diagramFor: (self from: (self from: self int to: self int) to: self int).
+	self assert: (m sockets first inner isKindOf: TSMachineMorph).
+	self deny: m sockets first inner isHole! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+testHollowPlugOnlyForTheWholeValue
+	| forever map inner |
+	forever := TSShapeFactory diagramFor: (self from: (self var: 'a') to: (self var: 'b')).
+	self assert: forever plug isHole.
+	map := TSShapeFactory diagramFor: (self
+		from: (self from: (self var: 'a') to: (self var: 'b'))
+		to: (self
+			from: (TSConstructor name: 'list' args: { self var: 'a' })
+			to: (TSConstructor name: 'list' args: { self var: 'b' }))).
+	inner := map sockets first inner.
+	self assert: (inner isKindOf: TSMachineMorph).
+	self deny: inner plug isHole! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+testLabelledAndOptionalSockets
+	| t m |
+	t := TSArrow label: '?sep' arg: (TSConstructor name: 'option' args: { self int })
+		res: (TSArrow label: 'name' arg: self int res: self int).
+	m := TSShapeFactory diagramFor: t.
+	self assert: m sockets first isOptional.
+	self assert: m sockets first labelText equals: '?sep:'.
+	self deny: m sockets last isOptional.
+	self assert: m sockets last labelText equals: 'name:'.
+	self assertTreeDrawsCleanly: m! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+testMachineHasOneSocketPerArgumentAndSolidPlug
+	"int -> int -> int"
+	| m |
+	m := TSShapeFactory diagramFor: (self from: self int to: (self from: self int to: self int)).
+	self assert: (m isKindOf: TSMachineMorph).
+	self assert: m sockets size equals: 2.
+	self assert: (m sockets allSatisfy: [ :each | each inner isHole ]).
+	self deny: m plug isHole.
+	self assertTreeDrawsCleanly: m! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+testNamedTypeWithoutParametersIsATag
+	| m |
+	m := TSShapeFactory diagramFor: (TSConstructor name: 'person' args: #()).
+	self assert: (m isKindOf: TSContainerMorph).
+	self assert: m tagText equals: 'person'.
+	self assert: m submorphs isEmpty.
+	self assertTreeDrawsCleanly: m! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+testOpenAndClosedPuppets
+	| closed open |
+	closed := TSShapeFactory diagramFor: (TSObject methods: { 'speak' -> self int. 'legs' -> self int } isOpen: false).
+	open := TSShapeFactory diagramFor: (TSObject methods: { 'speak' -> (self var: 'a') } isOpen: true).
+	self assert: (closed isKindOf: TSPuppetMorph).
+	self assert: closed submorphs size equals: 2.
+	self assertTreeDrawsCleanly: closed.
+	self assertTreeDrawsCleanly: open.
+	self assertTreeDrawsCleanly: (TSShapeFactory diagramFor: (TSObject methods: #() isOpen: false))! !
+
 !TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
 testSameGhostSameColour
 	| ctx a1 b a2 |
@@ -772,6 +1356,14 @@ testSameGhostSameColour
 testShapesUseVectorCanvas
 	self assert: (TSShapeFactory diagramFor: (TSVar name: 'a')) requiresVectorCanvas! !
 
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+testTrayHoldsEachItem
+	| m |
+	m := TSShapeFactory diagramFor: (TSTuple items: { self int. self var: 'a'. self int }).
+	self assert: (m isKindOf: TSTrayMorph).
+	self assert: m submorphs size equals: 3.
+	self assertTreeDrawsCleanly: m! !
+
 !TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
 testUnsupportedBecomesCrateWithPrintedType
 	| m |
@@ -779,6 +1371,15 @@ testUnsupportedBecomesCrateWithPrintedType
 	self assert: (m isKindOf: TSCrateMorph).
 	self assert: m label equals: '[> `Red ]'.
 	self assertDrawsCleanly: m! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
+testWholeTourDraws
+	"Every value in ocaml/examples/tour.ml, through the real helper."
+	| items |
+	items := TSBridge new itemsFor: (TSBridge repositoryRoot, '/ocaml/examples/tour.ml') asFileEntry fileContents.
+	self assert: (items count: [ :each | each isValue ]) > 15.
+	items do: [ :each |
+		each isValue ifTrue: [ self assertTreeDrawsCleanly: (TSShapeFactory diagramFor: each type) ] ]! !
 
 !TSBridge methodsFor: 'initialization' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
 initialize
@@ -801,10 +1402,10 @@ timeoutSeconds
 timeoutSeconds: anInteger
 	timeoutSeconds := anInteger! !
 
-!TSBridge methodsFor: 'checking' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+!TSBridge methodsFor: 'checking' stamp: ' 26/Nov/2026, 11:00:38 pm (UTC)'!
 itemsFor: ocamlSource
 	"Type-check ocamlSource with the helper and answer its items. Failures answer a single error item instead of raising."
-	| base inFile outFile command process text |
+	| base inFile outFile errFile command process text errText |
 	self helperPath asFileEntry exists ifFalse: [
 		^ Array with: (TSErrorItem message:
 			'The OCaml helper was not found at ', self helperPath,
@@ -812,39 +1413,46 @@ itemsFor: ocamlSource
 	base := '/tmp/typeshapes-', Time millisecondClockValue printString, '-', (Random new nextInteger: 1000000000) printString.
 	inFile := base, '.ml'.
 	outFile := base, '.json'.
+	errFile := base, '.err'.
 	[
 		inFile asFileEntry fileContents: ocamlSource.
 		command := 'timeout ', timeoutSeconds printString, ' ',
 			(self class shellQuote: self helperPath),
 			' < ', (self class shellQuote: inFile),
-			' > ', (self class shellQuote: outFile), ' 2>&1'.
+			' > ', (self class shellQuote: outFile),
+			' 2> ', (self class shellQuote: errFile).
 		process := OSProcess waitForCommand: command.
-		text := outFile asFileEntry exists
-			ifTrue: [ outFile asFileEntry fileContents ]
-			ifFalse: [ '' ] ]
+		text := self contentsOf: outFile.
+		errText := self contentsOf: errFile ]
 		ensure: [
-			{ inFile. outFile } do: [ :each |
+			{ inFile. outFile. errFile } do: [ :each |
 				each asFileEntry exists ifTrue: [ each asFileEntry delete ] ] ].
 	process exitCode = 124 ifTrue: [
 		^ Array with: (TSErrorItem message:
 			'The OCaml helper took longer than ', timeoutSeconds printString, ' seconds and was stopped.') ].
-	^ self itemsFromJsonText: text exitCode: process exitCode! !
+	^ self itemsFromJsonText: text errorText: errText exitCode: process exitCode! !
 
-!TSBridge methodsFor: 'checking' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
-itemsFromJsonText: aString exitCode: anInteger
-	"Answer the items in the helper's JSON output, or a single error item explaining what went wrong."
+!TSBridge methodsFor: 'checking' stamp: ' 26/Nov/2026, 11:00:38 pm (UTC)'!
+itemsFromJsonText: aString errorText: errString exitCode: anInteger
+	"Answer the items in the helper's JSON output, or a single error item explaining what went wrong. stderr only matters when stdout is not usable."
 	| doc |
 	doc := [ Json readFrom: aString readStream ]
 		on: Error
 		do: [ :e | nil ].
 	(doc isKindOf: Dictionary) ifFalse: [
 		^ Array with: (TSErrorItem message:
-			'The OCaml helper did not answer JSON (exit code ', anInteger printString, '): ', aString) ].
+			'The OCaml helper did not answer JSON (exit code ', anInteger printString, '): ', aString, errString) ].
 	(doc at: 'version' ifAbsent: [ nil ]) = self class helperVersion ifFalse: [
 		^ Array with: (TSErrorItem message:
 			'The OCaml helper speaks JSON version ', (doc at: 'version' ifAbsent: [ nil ]) printString,
 			' but this image expects ', self class helperVersion printString, '. Rebuild it with make -C ocaml.') ].
 	^ (doc at: 'items' ifAbsent: [ #() ]) collect: [ :each | TSItem fromJson: each ]! !
+
+!TSBridge methodsFor: 'private' stamp: ' 26/Nov/2026, 11:00:38 pm (UTC)'!
+contentsOf: aPath
+	^ aPath asFileEntry exists
+		ifTrue: [ aPath asFileEntry fileContents ]
+		ifFalse: [ '' ]! !
 
 !TSBridge class methodsFor: 'configuration' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
 guessRepositoryRoot
@@ -1356,20 +1964,36 @@ recursiveName
 recursiveName: aString
 	recursiveName := aString! !
 
-!TSShapeContext class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+!TSShapeContext methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:57:18 pm (UTC)'!
+rootType: aType
+	rootType := aType! !
+
+!TSShapeContext methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:57:18 pm (UTC)'!
+isRoot: aType
+	"Answer whether aType is the whole diagram, not a part of it."
+	^ rootType == aType! !
+
+!TSShapeContext class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:57:18 pm (UTC)'!
 forType: aType
 	"Answer a context whose ghost colours follow aType's reading order."
-	^ self new registerGhosts: aType variables; yourself! !
+	^ self new
+		registerGhosts: aType variables;
+		rootType: aType;
+		yourself! !
 
 !TSShapeFactory class methodsFor: 'shapes' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
 diagramFor: aType
 	"Answer the morph for a whole type, with ghost colours assigned in reading order."
 	^ self morphFor: aType in: (TSShapeContext forType: aType)! !
 
-!TSShapeFactory class methodsFor: 'shapes' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+!TSShapeFactory class methodsFor: 'shapes' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
 morphFor: aType in: aContext
 	aType isVar ifTrue: [ ^ TSGhostMorph type: aType context: aContext ].
 	aType isAtom ifTrue: [ ^ TSAtomMorph type: aType context: aContext ].
+	aType isArrow ifTrue: [ ^ TSMachineMorph type: aType context: aContext ].
+	aType isTuple ifTrue: [ ^ TSTrayMorph type: aType context: aContext ].
+	aType isObject ifTrue: [ ^ TSPuppetMorph type: aType context: aContext ].
+	aType isConstructor ifTrue: [ ^ TSContainerMorph type: aType context: aContext ].
 	^ TSCrateMorph type: aType context: aContext! !
 
 !TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
@@ -1387,6 +2011,10 @@ background
 	"Night blue."
 	^ self hex: '1B1F3B'! !
 
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+containerColor
+	^ self hex: '262A50'! !
+
 !TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 crateColor
 	^ self hex: '6B4F2A'! !
@@ -1395,6 +2023,11 @@ crateColor
 darkInk
 	"Text and details drawn on top of light shapes."
 	^ self hex: '1B1F3B'! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+frameColor
+	"Outlines of machines, trays, containers and puppets."
+	^ self hex: '8A90C9'! !
 
 !TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
 ghostPalette
@@ -1410,14 +2043,31 @@ hex: aString
 		b: (Integer readFrom: (aString copyFrom: 5 to: 6) readStream base: 16)
 		range: 255! !
 
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+holeColor
+	"The dark inside of a socket hole."
+	^ self hex: '0E1024'! !
+
 !TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 ink
 	"Light text on the night background."
 	^ self hex: 'EDEDED'! !
 
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+machineColor
+	^ self hex: '2E3360'! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+puppetColor
+	^ self hex: '4A2C5E'! !
+
 !TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 sparkColor
 	^ self hex: 'FF3B30'! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+trayColor
+	^ self hex: '3A3F6B'! !
 
 !TSTheme class methodsFor: 'fonts' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 codeFont
@@ -1436,4 +2086,10 @@ ghostFont
 labelFont
 	"Font for letters and labels drawn on shapes."
 	^ (FontFamily familyName: 'DejaVu Sans' pointSize: 11)
+		ifNil: [ FontFamily defaultFamilyAndPointSize ]! !
+
+!TSTheme class methodsFor: 'fonts' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
+smallFont
+	"Tags and argument labels."
+	^ (FontFamily familyName: 'JetBrains Mono NL' pointSize: 10)
 		ifNil: [ FontFamily defaultFamilyAndPointSize ]! !

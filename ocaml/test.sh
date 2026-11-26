@@ -53,5 +53,9 @@ esc = run('let s = "quote \\" backslash \\\\ tab";;\nlet bad = "a\\tb" + 1;;')
 check("JSON escaping survives quotes and tabs", esc["items"][0]["kind"] == "val")
 check("syntax errors become error items", run("let x = ;;")["items"][0]["kind"] == "error")
 
+warned = subprocess.run([sys.argv[1]], input='let join ?(sep = ", ") ~words = String.concat sep words;;',
+                        capture_output=True, text=True, check=True)
+check("warnings are not printed", warned.stderr == "" and json.loads(warned.stdout)["items"][0]["name"] == "join")
+
 sys.exit(1 if failures else 0)
 EOF

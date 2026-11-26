@@ -31,12 +31,12 @@
   - [x] 5.5 `TSShapeFactory` for atoms, ghosts, crates
   - _Requirements: 3, 6.1, 6.2, 10.1_
 
-- [ ] 6. Shape morphs, part 2
-  - [ ] 6.1 `TSSocketMorph` and `TSMachineMorph`, including nested machines,
+- [x] 6. Shape morphs, part 2
+  - [x] 6.1 `TSSocketMorph` and `TSMachineMorph`, including nested machines,
         labels, optional rims, hollow plug
-  - [ ] 6.2 `TSTrayMorph`
-  - [ ] 6.3 `TSContainerMorph` (list, array, option, ref, other)
-  - [ ] 6.4 `TSPuppetMorph` (sealed and torn)
+  - [x] 6.2 `TSTrayMorph`
+  - [x] 6.3 `TSContainerMorph` (list, array, option, ref, other)
+  - [x] 6.4 `TSPuppetMorph` (sealed and torn)
   - _Requirements: 4, 5, 6.3, 8_
 
 - [ ] 7. Cards and sparks

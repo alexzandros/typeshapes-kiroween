@@ -44,3 +44,9 @@ inclusion: always
   yellow cross. Take a screenshot after every visual change.
 - Morph extent setters live on `BoxMorph` (`morphExtent:`), not `Morph`.
   `Point` has no `min`; use `p x min: p y`.
+- `submorphs` is ordered front to back, the reverse of `addMorph:` order.
+  Keep parts that have a meaningful order (sockets) in instance variables.
+- Before adding an instance variable, rename any method temporaries with the
+  same name, or the class definition fails with a clashing-variable error.
+- The helper must write nothing but JSON to stdout. Warnings are disabled in
+  `oshapes.ml`, and the bridge sends stderr to its own file.

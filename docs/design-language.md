@@ -43,8 +43,10 @@ colour-blind readers and in greyscale screenshots.
 
 A machine is a dark box. On its left are sockets, on its right one plug.
 
-- A socket is a notch cut in the silhouette of the type it accepts. An `int`
-  socket is a square hole; a `string` socket is a ribbon-shaped slot.
+- A socket is a notch cut in the silhouette of the type it accepts: an atom
+  or ghost is drawn as a dark hole rimmed in its colour. An `int` socket is a
+  square hole; a `string` socket is a ribbon-shaped slot. The plug is drawn
+  solid: holes go in, solid shapes come out.
 - `a -> b -> c` is drawn as one machine with two sockets and one plug. A thin
   seam between the sockets shows that feeding the first one gives back a
   smaller machine (currying), without making the reader learn the word.
@@ -61,7 +63,7 @@ Shapes sit side by side on one flat tray with `×` dividers: "this AND that".
 
 | Constructor | Drawing |
 |---|---|
-| `list` | a deck: three offset copies of the shape, "any number of these" |
+| `list` | a deck: three offset sheets, each holding a copy of the shape, "any number of these". Sheets are opaque so see-through ghosts do not blur together |
 | `array` | a row of equal cells |
 | `option` | a box split by a dashed line: the shape on one side, empty on the other, "maybe" |
 | `ref` | a box with a hinged lid: a cell you can open and change |
@@ -88,7 +90,9 @@ bold letter.
   from a saturated palette drawn at 70% opacity: ice blue `#6EC6FF`, magenta
   `#FF5CC8`, lime `#C6FF4D`, coral `#FF8A5C`, violet `#B58CFF`, aqua `#4DFFD2`.
 - A ghost that appears only on the plug side (`'a -> 'b`) is a machine that
-  never delivers: the plug is drawn hollow.
+  never delivers: the plug is drawn hollow. This applies only to the whole
+  value's machine. Inside `('a -> 'b) -> 'a list -> 'b list` the caller
+  decides what `'b` is, so that inner plug stays solid.
 
 ## Puppets (objects)
 

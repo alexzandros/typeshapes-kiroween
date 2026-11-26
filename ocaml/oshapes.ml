@@ -157,6 +157,8 @@ let error_item exn =
 
 let () =
   let src = In_channel.input_all stdin in
+  (* Warnings would go to stderr and say nothing about shapes: turn them off. *)
+  ignore (Warnings.parse_options false "-a");
   Compmisc.init_path ();
   let env = ref (Compmisc.initial_env ()) in
   let out = ref [] in
