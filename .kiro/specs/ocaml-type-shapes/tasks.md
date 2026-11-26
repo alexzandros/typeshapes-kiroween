@@ -4,16 +4,16 @@
   - `ocaml/oshapes.ml`, `ocaml/Makefile`, `ocaml/test.sh`, `ocaml/examples/tour.ml`
   - _Requirements: 1.1, 6.2, 8, 9.2_
 
-- [ ] 2. Cuis package skeleton
+- [x] 2. Cuis package skeleton
   - Create package `TypeShapes` and the five class categories; save to
     `cuis/TypeShapes.pck.st`.
   - _Requirements: 11.3_
 
-- [ ] 3. Model
-  - [ ] 3.1 `TSType` hierarchy and `fromJson:` for every `k`, unknown `k` → `TSUnsupported`
-  - [ ] 3.2 `TSArrow` flattening, `variables`, `hasPhantomResult`
-  - [ ] 3.3 `TSItem` hierarchy from item JSON
-  - [ ] 3.4 `TSModelTest`
+- [x] 3. Model
+  - [x] 3.1 `TSType` hierarchy and `fromJson:` for every `k`, unknown `k` → `TSUnsupported`
+  - [x] 3.2 `TSArrow` flattening, `variables`, `hasPhantomResult`
+  - [x] 3.3 `TSItem` hierarchy from item JSON
+  - [x] 3.4 `TSModelTest`
   - _Requirements: 6.2, 6.3, 10.1_
 
 - [ ] 4. Bridge

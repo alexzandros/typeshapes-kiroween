@@ -1,0 +1,754 @@
+'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 5:24:03 pm'!
+'Description '!
+!provides: 'TypeShapes' '0.0.0'!
+!requires: 'OSProcess' '0.0.0' '*.*.*'!
+SystemOrganization addCategory: #'TypeShapes-Model'!
+SystemOrganization addCategory: #'TypeShapes-Bridge'!
+SystemOrganization addCategory: #'TypeShapes-Morphs'!
+SystemOrganization addCategory: #'TypeShapes-UI'!
+SystemOrganization addCategory: #'TypeShapes-Tests'!
+
+
+!classDefinition: #TSModelTest category: #'TypeShapes-Tests'!
+TestCase subclass: #TSModelTest
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Tests'!
+!classDefinition: 'TSModelTest class' category: #'TypeShapes-Tests'!
+TSModelTest class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSField category: #'TypeShapes-Model'!
+Object subclass: #TSField
+	instanceVariableNames: 'name type isMutable'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSField class' category: #'TypeShapes-Model'!
+TSField class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSItem category: #'TypeShapes-Model'!
+Object subclass: #TSItem
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSItem class' category: #'TypeShapes-Model'!
+TSItem class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSErrorItem category: #'TypeShapes-Model'!
+TSItem subclass: #TSErrorItem
+	instanceVariableNames: 'message'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSErrorItem class' category: #'TypeShapes-Model'!
+TSErrorItem class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSTypeItem category: #'TypeShapes-Model'!
+TSItem subclass: #TSTypeItem
+	instanceVariableNames: 'name params cases fields alias'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSTypeItem class' category: #'TypeShapes-Model'!
+TSTypeItem class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSValueItem category: #'TypeShapes-Model'!
+TSItem subclass: #TSValueItem
+	instanceVariableNames: 'name printed type'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSValueItem class' category: #'TypeShapes-Model'!
+TSValueItem class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSType category: #'TypeShapes-Model'!
+Object subclass: #TSType
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSType class' category: #'TypeShapes-Model'!
+TSType class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSArrow category: #'TypeShapes-Model'!
+TSType subclass: #TSArrow
+	instanceVariableNames: 'label arg res'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSArrow class' category: #'TypeShapes-Model'!
+TSArrow class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSConstructor category: #'TypeShapes-Model'!
+TSType subclass: #TSConstructor
+	instanceVariableNames: 'name args'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSConstructor class' category: #'TypeShapes-Model'!
+TSConstructor class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSObject category: #'TypeShapes-Model'!
+TSType subclass: #TSObject
+	instanceVariableNames: 'methods isOpen'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSObject class' category: #'TypeShapes-Model'!
+TSObject class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSTuple category: #'TypeShapes-Model'!
+TSType subclass: #TSTuple
+	instanceVariableNames: 'items'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSTuple class' category: #'TypeShapes-Model'!
+TSTuple class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSUnsupported category: #'TypeShapes-Model'!
+TSType subclass: #TSUnsupported
+	instanceVariableNames: 'printed'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSUnsupported class' category: #'TypeShapes-Model'!
+TSUnsupported class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSVar category: #'TypeShapes-Model'!
+TSType subclass: #TSVar
+	instanceVariableNames: 'name'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSVar class' category: #'TypeShapes-Model'!
+TSVar class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSVariantCase category: #'TypeShapes-Model'!
+Object subclass: #TSVariantCase
+	instanceVariableNames: 'name args fields'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Model'!
+!classDefinition: 'TSVariantCase class' category: #'TypeShapes-Model'!
+TSVariantCase class
+	instanceVariableNames: ''!
+
+
+!TSModelTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+item: aJsonString
+	^ TSItem fromJson: (Json readFrom: aJsonString readStream)! !
+
+!TSModelTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+mapJson
+	"('a -> 'b) -> 'a list -> 'b list, as the helper prints it."
+	^ '{"k":"arrow","label":"","arg":{"k":"arrow","label":"","arg":{"k":"var","name":"a"},"res":{"k":"var","name":"b"}},"res":{"k":"arrow","label":"","arg":{"k":"con","name":"list","args":[{"k":"var","name":"a"}]},"res":{"k":"con","name":"list","args":[{"k":"var","name":"b"}]}}}'! !
+
+!TSModelTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+type: aJsonString
+	^ TSType fromJson: (Json readFrom: aJsonString readStream)! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testAtoms
+	TSConstructor atomNames do: [ :each |
+		self assert: (TSConstructor name: each args: #()) isAtom ].
+	self deny: (self type: '{"k":"con","name":"list","args":[{"k":"con","name":"int","args":[]}]}') isAtom.
+	self deny: (self type: '{"k":"con","name":"person","args":[]}') isAtom! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testClosedObject
+	| t |
+	t := self type: '{"k":"object","open":false,"methods":[{"name":"speak","type":{"k":"con","name":"string","args":[]}},{"name":"legs","type":{"k":"con","name":"int","args":[]}}]}'.
+	self deny: t isOpen.
+	self assert: (t methods collect: [ :each | each key ]) asArray equals: #('speak' 'legs')! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testCurriedArrowFlattens
+	| t |
+	t := self type: self mapJson.
+	self assert: t isArrow.
+	self assert: t arguments size equals: 2.
+	self assert: t arguments first isArrow.
+	self assert: t arguments last baseName equals: 'list'.
+	self assert: t result isConstructor.
+	self assert: t result args first name equals: 'b'! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testErrorAndUnknownItems
+	| e |
+	e := self item: '{"kind":"error","message":"Error: This constant has type string"}'.
+	self assert: e isError.
+	self assert: (e message includesSubString: 'string').
+	self assert: (self item: '{"kind":"module"}') isError.
+	self assert: (TSItem fromJson: 'nonsense') isError! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testInlineRecordCase
+	| i |
+	i := self item: '{"kind":"type","name":"shape","params":[],"variant":[{"name":"Circle","args":[{"k":"con","name":"float","args":[]}]},{"name":"Rect","record":[{"name":"w","mutable":false,"type":{"k":"con","name":"float","args":[]}}]}]}'.
+	self deny: i cases first hasRecord.
+	self assert: i cases last hasRecord.
+	self assert: i cases last fields first name equals: 'w'! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testLabelledAndOptionalArguments
+	| t |
+	t := self type: '{"k":"arrow","label":"?sep","arg":{"k":"con","name":"option","args":[{"k":"con","name":"string","args":[]}]},"res":{"k":"arrow","label":"name","arg":{"k":"con","name":"string","args":[]},"res":{"k":"con","name":"string","args":[]}}}'.
+	self assert: t isOptional.
+	self assert: t steps last label equals: 'name'.
+	self deny: t steps last isOptional! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testOpenObject
+	"< speak : 'a; .. > -> 'a"
+	| t |
+	t := self type: '{"k":"arrow","label":"","arg":{"k":"object","open":true,"methods":[{"name":"speak","type":{"k":"var","name":"a"}}]},"res":{"k":"var","name":"a"}}'.
+	self assert: t arg isObject.
+	self assert: t arg isOpen.
+	self assert: t arg methods first key equals: 'speak'.
+	self deny: t hasPhantomResult! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testPhantomResult
+	| loop id |
+	loop := self type: '{"k":"arrow","label":"","arg":{"k":"var","name":"a"},"res":{"k":"var","name":"b"}}'.
+	id := self type: '{"k":"arrow","label":"","arg":{"k":"var","name":"a"},"res":{"k":"var","name":"a"}}'.
+	self assert: loop hasPhantomResult.
+	self deny: id hasPhantomResult.
+	self deny: (self type: self mapJson) hasPhantomResult! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testRecordItemWithMutableField
+	| i |
+	i := self item: '{"kind":"type","name":"person","params":[],"record":[{"name":"name","mutable":false,"type":{"k":"con","name":"string","args":[]}},{"name":"age","mutable":true,"type":{"k":"con","name":"int","args":[]}}]}'.
+	self assert: i isRecord.
+	self assert: (i fields collect: [ :each | each isMutable ]) asArray equals: #(false true).
+	self assert: i printedHeader equals: 'type person'! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testRecursiveVariantItem
+	| i |
+	i := self item: '{"kind":"type","name":"tree","params":[{"k":"var","name":"a"}],"variant":[{"name":"Leaf","args":[]},{"name":"Node","args":[{"k":"con","name":"tree","args":[{"k":"var","name":"a"}]},{"k":"var","name":"a"},{"k":"con","name":"tree","args":[{"k":"var","name":"a"}]}]}]}'.
+	self assert: i isType.
+	self assert: i isVariant.
+	self deny: i isRecord.
+	self assert: (i cases collect: [ :each | each name ]) asArray equals: #('Leaf' 'Node').
+	self assert: i cases last args size equals: 3.
+	self assert: i printedHeader equals: 'type ''a tree'! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testStdlibPrefixDropped
+	| t |
+	t := self type: '{"k":"con","name":"Stdlib.ref","args":[{"k":"con","name":"int","args":[]}]}'.
+	self assert: t baseName equals: 'ref'.
+	self assert: t name equals: 'Stdlib.ref'! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testTuple
+	| t |
+	t := self type: '{"k":"tuple","items":[{"k":"var","name":"a"},{"k":"var","name":"b"}]}'.
+	self assert: t isTuple.
+	self assert: t items size equals: 2.
+	self assert: t variables asArray equals: #('a' 'b')! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testUnknownOrMalformedBecomesCrate
+	self assert: (self type: '{"k":"unsupported","printed":"[> `Red ]"}') isUnsupported.
+	self assert: (self type: '{"k":"package"}') isUnsupported.
+	self assert: (self type: '{"k":"arrow"}') isUnsupported.
+	self assert: (TSType fromJson: 42) isUnsupported.
+	self assert: (TSType fromJson: nil) isUnsupported.
+	self assert: (self type: '{"k":"unsupported","printed":"[> `Red ]"}') printed equals: '[> `Red ]'! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testValueItem
+	| i |
+	i := self item: '{"kind":"val","name":"answer","printed":"int","type":{"k":"con","name":"int","args":[]}}'.
+	self assert: i isValue.
+	self assert: i name equals: 'answer'.
+	self assert: i printed equals: 'int'.
+	self assert: i type isAtom! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testVar
+	| t |
+	t := self type: '{"k":"var","name":"a"}'.
+	self assert: t isVar.
+	self assert: t name equals: 'a'.
+	self assert: t printString equals: '''a'! !
+
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
+testVariablesInReadingOrder
+	self assert: (self type: self mapJson) variables asArray equals: #('a' 'b')! !
+
+!TSField methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+setName: aString type: aType isMutable: aBoolean
+	name := aString.
+	type := aType.
+	isMutable := aBoolean! !
+
+!TSField methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isMutable
+	^ isMutable! !
+
+!TSField methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+name
+	^ name! !
+
+!TSField methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+type
+	^ type! !
+
+!TSField class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+fromJson: aDictionary
+	^ self new
+		setName: (aDictionary at: 'name')
+		type: (TSType fromJson: (aDictionary at: 'type' ifAbsent: [ nil ]))
+		isMutable: (aDictionary at: 'mutable' ifAbsent: [ false ]) == true! !
+
+!TSItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isError
+	^ false! !
+
+!TSItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isType
+	^ false! !
+
+!TSItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isValue
+	^ false! !
+
+!TSItem class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+fromJson: aDictionary
+	"Answer the item for one entry of the helper's items list."
+	| kind |
+	(aDictionary isKindOf: Dictionary) ifFalse: [
+		^ TSErrorItem message: 'Unexpected item from the helper: ', aDictionary printString ].
+	kind := aDictionary at: 'kind' ifAbsent: [ nil ].
+	kind = 'val' ifTrue: [ ^ TSValueItem fromJson: aDictionary ].
+	kind = 'type' ifTrue: [ ^ TSTypeItem fromJson: aDictionary ].
+	kind = 'error' ifTrue: [ ^ TSErrorItem message: (aDictionary at: 'message' ifAbsent: [ 'Unknown error' ]) ].
+	^ TSErrorItem message: 'Unknown item kind from the helper: ', kind printString! !
+
+!TSErrorItem methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+setMessage: aString
+	message := aString! !
+
+!TSErrorItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+message
+	"Answer OCaml's error message, unchanged."
+	^ message! !
+
+!TSErrorItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isError
+	^ true! !
+
+!TSErrorItem class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+message: aString
+	^ self new setMessage: aString! !
+
+!TSTypeItem methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+setName: aString params: paramTypes cases: caseList fields: fieldList alias: aType
+	name := aString.
+	params := paramTypes asArray.
+	cases := caseList.
+	fields := fieldList.
+	alias := aType! !
+
+!TSTypeItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+alias
+	"Answer the type this one abbreviates, or nil."
+	^ alias! !
+
+!TSTypeItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+cases
+	"Answer the constructors of a variant, or nil."
+	^ cases! !
+
+!TSTypeItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+fields
+	"Answer the fields of a record, or nil."
+	^ fields! !
+
+!TSTypeItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+name
+	^ name! !
+
+!TSTypeItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+params
+	^ params! !
+
+!TSTypeItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+printedHeader
+	"Answer the definition's head as OCaml writes it: type 'a tree, type ('a, 'b) pair."
+	| ps |
+	params isEmpty ifTrue: [ ^ 'type ', name ].
+	ps := params collect: [ :each | each printString ].
+	ps size = 1 ifTrue: [ ^ 'type ', ps first, ' ', name ].
+	^ String streamContents: [ :s |
+		s nextPutAll: 'type ('.
+		ps do: [ :each | s nextPutAll: each ] separatedBy: [ s nextPutAll: ', ' ].
+		s nextPutAll: ') '; nextPutAll: name ]! !
+
+!TSTypeItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isAbstract
+	^ cases isNil and: [ fields isNil and: [ alias isNil ] ]! !
+
+!TSTypeItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isAlias
+	^ alias notNil! !
+
+!TSTypeItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isRecord
+	^ fields notNil! !
+
+!TSTypeItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isType
+	^ true! !
+
+!TSTypeItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isVariant
+	^ cases notNil! !
+
+!TSTypeItem class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+fromJson: aDictionary
+	^ self new
+		setName: (aDictionary at: 'name')
+		params: ((aDictionary at: 'params' ifAbsent: [ #() ]) collect: [ :each | TSType fromJson: each ])
+		cases: ((aDictionary at: 'variant' ifAbsent: [ nil ]) ifNotNil: [ :list | list collect: [ :each | TSVariantCase fromJson: each ] ])
+		fields: ((aDictionary at: 'record' ifAbsent: [ nil ]) ifNotNil: [ :list | list collect: [ :each | TSField fromJson: each ] ])
+		alias: ((aDictionary at: 'alias' ifAbsent: [ nil ]) ifNotNil: [ :t | TSType fromJson: t ])! !
+
+!TSValueItem methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+setName: aString printed: printedString type: aType
+	name := aString.
+	printed := printedString.
+	type := aType! !
+
+!TSValueItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+name
+	^ name! !
+
+!TSValueItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+printed
+	"Answer OCaml's own printed type, shown next to the shape."
+	^ printed! !
+
+!TSValueItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+type
+	^ type! !
+
+!TSValueItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+isValue
+	^ true! !
+
+!TSValueItem class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+fromJson: aDictionary
+	^ self new
+		setName: (aDictionary at: 'name')
+		printed: (aDictionary at: 'printed' ifAbsent: [ '' ])
+		type: (TSType fromJson: (aDictionary at: 'type' ifAbsent: [ nil ]))! !
+
+!TSType methodsFor: 'ghosts' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+addVariablesTo: aCollection
+	"Most types hold no ghosts."! !
+
+!TSType methodsFor: 'ghosts' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+variables
+	"Answer the names of the type variables (ghosts) in reading order, without repeats."
+	| names |
+	names := OrderedCollection new.
+	self addVariablesTo: names.
+	^ names! !
+
+!TSType methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isArrow
+	^ false! !
+
+!TSType methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isAtom
+	^ false! !
+
+!TSType methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isConstructor
+	^ false! !
+
+!TSType methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isObject
+	^ false! !
+
+!TSType methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isTuple
+	^ false! !
+
+!TSType methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isUnsupported
+	^ false! !
+
+!TSType methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isVar
+	^ false! !
+
+!TSType class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+fromJson: aDictionary
+	"Answer the type described by one TYPE node of the helper's JSON. Anything unknown or malformed becomes a crate, so the view never breaks."
+	| k |
+	(aDictionary isKindOf: Dictionary) ifFalse: [ ^ TSUnsupported printed: aDictionary printString ].
+	^ [
+		k := aDictionary at: 'k' ifAbsent: [ nil ].
+		k = 'var' ifTrue: [ ^ TSVar name: (aDictionary at: 'name') ].
+		k = 'arrow' ifTrue: [
+			^ TSArrow
+				label: (aDictionary at: 'label' ifAbsent: [ '' ])
+				arg: (self fromJson: (aDictionary at: 'arg'))
+				res: (self fromJson: (aDictionary at: 'res')) ].
+		k = 'tuple' ifTrue: [
+			^ TSTuple items: ((aDictionary at: 'items') collect: [ :each | self fromJson: each ]) ].
+		k = 'con' ifTrue: [
+			^ TSConstructor
+				name: (aDictionary at: 'name')
+				args: ((aDictionary at: 'args') collect: [ :each | self fromJson: each ]) ].
+		k = 'object' ifTrue: [
+			^ TSObject
+				methods: ((aDictionary at: 'methods') collect: [ :m | (m at: 'name') -> (self fromJson: (m at: 'type')) ])
+				isOpen: (aDictionary at: 'open' ifAbsent: [ false ]) == true ].
+		TSUnsupported printed: (aDictionary at: 'printed' ifAbsent: [ k printString ]) ]
+			on: Error
+			do: [ :e | TSUnsupported printed: '?' ]! !
+
+!TSArrow methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+setLabel: aString arg: argType res: resType
+	label := aString.
+	arg := argType.
+	res := resType! !
+
+!TSArrow methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+arg
+	^ arg! !
+
+!TSArrow methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+label
+	^ label! !
+
+!TSArrow methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+res
+	^ res! !
+
+!TSArrow methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isArrow
+	^ true! !
+
+!TSArrow methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isOptional
+	^ label notEmpty and: [ label first = $? ]! !
+
+!TSArrow methodsFor: 'machine' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+arguments
+	"Answer the type of each socket, flattening currying."
+	^ self steps collect: [ :each | each arg ]! !
+
+!TSArrow methodsFor: 'machine' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+result
+	"Answer the type of the plug, after all sockets are fed."
+	^ self steps last res! !
+
+!TSArrow methodsFor: 'machine' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+steps
+	"Answer the arrows of the curried chain, one per socket: a -> b -> c answers two arrows."
+	| steps current |
+	steps := OrderedCollection new.
+	current := self.
+	[ current isArrow ] whileTrue: [
+		steps add: current.
+		current := current res ].
+	^ steps! !
+
+!TSArrow methodsFor: 'ghosts' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+addVariablesTo: aCollection
+	arg addVariablesTo: aCollection.
+	res addVariablesTo: aCollection! !
+
+!TSArrow methodsFor: 'ghosts' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+hasPhantomResult
+	"Answer whether the plug carries a ghost that no socket feeds, as in 'a -> 'b. Such a machine never delivers."
+	| fed |
+	fed := OrderedCollection new.
+	self arguments do: [ :each | each addVariablesTo: fed ].
+	^ self result variables anySatisfy: [ :each | (fed includes: each) not ]! !
+
+!TSArrow class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+label: aString arg: argType res: resType
+	^ self new setLabel: aString arg: argType res: resType! !
+
+!TSConstructor methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+setName: aString args: aCollection
+	name := aString.
+	args := aCollection asArray! !
+
+!TSConstructor methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+args
+	^ args! !
+
+!TSConstructor methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+baseName
+	"Answer the name without the Stdlib. prefix: Stdlib.ref is shown as ref."
+	^ (name beginsWith: 'Stdlib.')
+		ifTrue: [ name copyFrom: 8 to: name size ]
+		ifFalse: [ name ]! !
+
+!TSConstructor methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+name
+	^ name! !
+
+!TSConstructor methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isAtom
+	^ args isEmpty and: [ self class atomNames includes: self baseName ]! !
+
+!TSConstructor methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isConstructor
+	^ true! !
+
+!TSConstructor methodsFor: 'ghosts' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+addVariablesTo: aCollection
+	args do: [ :each | each addVariablesTo: aCollection ]! !
+
+!TSConstructor class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+name: aString args: aCollection
+	^ self new setName: aString args: aCollection! !
+
+!TSConstructor class methodsFor: 'atoms' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+atomNames
+	^ #('int' 'float' 'string' 'bool' 'char' 'unit')! !
+
+!TSObject methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+setMethods: aCollectionOfAssociations isOpen: aBoolean
+	methods := aCollectionOfAssociations asArray.
+	isOpen := aBoolean! !
+
+!TSObject methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isOpen
+	"An open object, < m : t; .. >, accepts anything with at least these methods."
+	^ isOpen! !
+
+!TSObject methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+methods
+	"Answer method name -> type associations, in OCaml's order."
+	^ methods! !
+
+!TSObject methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isObject
+	^ true! !
+
+!TSObject methodsFor: 'ghosts' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+addVariablesTo: aCollection
+	methods do: [ :each | each value addVariablesTo: aCollection ]! !
+
+!TSObject class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+methods: aCollectionOfAssociations isOpen: aBoolean
+	^ self new setMethods: aCollectionOfAssociations isOpen: aBoolean! !
+
+!TSTuple methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+setItems: aCollection
+	items := aCollection asArray! !
+
+!TSTuple methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+items
+	^ items! !
+
+!TSTuple methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isTuple
+	^ true! !
+
+!TSTuple methodsFor: 'ghosts' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+addVariablesTo: aCollection
+	items do: [ :each | each addVariablesTo: aCollection ]! !
+
+!TSTuple class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+items: aCollection
+	^ self new setItems: aCollection! !
+
+!TSUnsupported methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+setPrinted: aString
+	printed := aString! !
+
+!TSUnsupported methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+printed
+	^ printed! !
+
+!TSUnsupported methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isUnsupported
+	^ true! !
+
+!TSUnsupported class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+printed: aString
+	^ self new setPrinted: aString! !
+
+!TSVar methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+setName: aString
+	name := aString! !
+
+!TSVar methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+name
+	^ name! !
+
+!TSVar methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+isVar
+	^ true! !
+
+!TSVar methodsFor: 'ghosts' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+addVariablesTo: aCollection
+	(aCollection includes: name) ifFalse: [ aCollection add: name ]! !
+
+!TSVar methodsFor: 'printing' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+printOn: aStream
+	aStream nextPut: $'; nextPutAll: name! !
+
+!TSVar class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:07 pm (UTC)'!
+name: aString
+	^ self new setName: aString! !
+
+!TSVariantCase methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+setName: aString args: typeList fields: fieldList
+	name := aString.
+	args := typeList asArray.
+	fields := fieldList! !
+
+!TSVariantCase methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+args
+	"Answer the types the constructor carries, as in Node of 'a tree * 'a * 'a tree."
+	^ args! !
+
+!TSVariantCase methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+fields
+	"Answer the fields of an inline record, as in Rect of { w : float }, or nil."
+	^ fields! !
+
+!TSVariantCase methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+name
+	^ name! !
+
+!TSVariantCase methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+hasRecord
+	^ fields notNil! !
+
+!TSVariantCase class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+fromJson: aDictionary
+	^ self new
+		setName: (aDictionary at: 'name')
+		args: ((aDictionary at: 'args' ifAbsent: [ #() ]) collect: [ :each | TSType fromJson: each ])
+		fields: ((aDictionary at: 'record' ifAbsent: [ nil ]) ifNotNil: [ :list | list collect: [ :each | TSField fromJson: each ] ])! !
