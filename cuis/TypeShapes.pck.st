@@ -1,4 +1,4 @@
-'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 5:31:21 pm'!
+'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 5:37:41 pm'!
 'Description TypeShapes draws OCaml''s inferred types as shapes. It runs the oshapes helper (ocaml/ in the repository) through OSProcess and reads its JSON.'!
 !provides: 'TypeShapes' '0.0.0'!
 !requires: 'OSProcess' '0.0.0' '*.*.*'!
@@ -327,7 +327,7 @@ type: aType context: aContext
 atomName
 	^ type baseName! !
 
-!TSAtomMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+!TSAtomMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
 naturalExtent
 	| n |
 	n := self atomName.
@@ -336,7 +336,7 @@ naturalExtent
 	n = 'string' ifTrue: [ ^ 48 @ 20 ].
 	n = 'bool' ifTrue: [ ^ 30 @ 27 ].
 	n = 'char' ifTrue: [ ^ 26 @ 30 ].
-	^ 20 @ 20! !
+	^ 32 @ 32! !
 
 !TSAtomMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
 fillColor
@@ -372,9 +372,9 @@ strokeColor
 	self isUnit ifTrue: [ ^ TSTheme atomColorFor: 'unit' ].
 	^ super strokeColor! !
 
-!TSAtomMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+!TSAtomMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
 strokeWidth
-	^ self isUnit ifTrue: [ 3 ] ifFalse: [ 2 ]! !
+	^ self isUnit ifTrue: [ 5 ] ifFalse: [ 2 ]! !
 
 !TSCrateMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
 setLabel: aString
@@ -416,27 +416,26 @@ label: aString context: aContext
 	"A crate for something that has no type of its own here, such as a name."
 	^ self new setLabel: aString; setType: nil context: aContext; yourself! !
 
-!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
 drawDetailsOn: aCanvas
 	"Two eyes, and the ghost's letter on its body."
-	| r eyeY font |
+	| r eyeY |
 	r := self shapeRect.
-	eyeY := r top + (r width * 0.42).
+	eyeY := r top + (r width * 0.36).
 	aCanvas strokeWidth: 0.5 color: TSTheme darkInk fillColor: TSTheme darkInk do: [
-		aCanvas ellipseCenter: (r left + (r width * 0.33)) @ eyeY radius: 2 @ 3.
-		aCanvas ellipseCenter: (r left + (r width * 0.67)) @ eyeY radius: 2 @ 3 ].
-	font := TSTheme labelFont.
+		aCanvas ellipseCenter: (r left + (r width * 0.33)) @ eyeY radius: 2.5 @ 3.5.
+		aCanvas ellipseCenter: (r left + (r width * 0.67)) @ eyeY radius: 2.5 @ 3.5 ].
 	self
 		drawCentered: type name
 		on: aCanvas
-		font: font
+		font: TSTheme ghostFont
 		color: TSTheme darkInk
-		in: (r left @ (eyeY + 3) corner: r right @ (r bottom - 4))! !
+		in: (r left @ (eyeY + 4) corner: r right @ (r bottom - 6))! !
 
-!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
 fillColor
 	"See-through: a ghost can take any shape."
-	^ self ghostColor alpha: 0.8! !
+	^ self ghostColor alpha: 0.7! !
 
 !TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
 ghostColor
@@ -444,7 +443,7 @@ ghostColor
 		ifNil: [ TSTheme ghostPalette first ]
 		ifNotNil: [ context ghostColorFor: type name ]! !
 
-!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
 silhouetteOn: aCanvas in: r
 	"A round head, straight sides and a wavy hem of three bumps."
 	| l t w h rad k bumps step |
@@ -460,16 +459,16 @@ silhouetteOn: aCanvas in: r
 	1 to: bumps do: [ :i |
 		aCanvas
 			quadraticBezierTo: (l + w - (i * step)) @ (t + h)
-			control: (l + w - ((i - 0.5) * step)) @ (t + h - 8) ].
+			control: (l + w - ((i - 0.5) * step)) @ (t + h - 10) ].
 	aCanvas closePath! !
 
 !TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
 strokeColor
 	^ Color white alpha: 0.9! !
 
-!TSGhostMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+!TSGhostMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
 naturalExtent
-	^ 30 @ 36! !
+	^ 42 @ 50! !
 
 !TSBridgeTest methodsFor: 'running' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
 setUp
@@ -1397,10 +1396,10 @@ darkInk
 	"Text and details drawn on top of light shapes."
 	^ self hex: '1B1F3B'! !
 
-!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
 ghostPalette
-	"Ghost colours, given out in reading order within one diagram. Pale so ghosts read as see-through."
-	^ #('E8F1FF' 'FFC2E2' 'C8F7A1' 'D9C8FF' 'A8F0F0' 'FFD8B0') collect: [ :each | self hex: each ]! !
+	"Ghost colours, given out in reading order within one diagram. Saturated so neighbouring ghosts contrast; drawn translucent so they still read as ghosts."
+	^ #('6EC6FF' 'FF5CC8' 'C6FF4D' 'FF8A5C' 'B58CFF' '4DFFD2') collect: [ :each | self hex: each ]! !
 
 !TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 hex: aString
@@ -1425,6 +1424,13 @@ codeFont
 	"Monospaced font for OCaml text."
 	^ (FontFamily familyName: 'JetBrains Mono NL' pointSize: 11)
 		ifNil: [ FontFamily defaultFamilyAndPointSize ]! !
+
+!TSTheme class methodsFor: 'fonts' stamp: ' 26/Nov/2026, 10:34:53 pm (UTC)'!
+ghostFont
+	"Large bold letters, readable through the ghost's see-through body."
+	^ (FontFamily familyName: 'DejaVu Sans' pointSize: 15)
+		ifNil: [ FontFamily defaultFamilyAndPointSize ]
+		ifNotNil: [ :f | f bold ]! !
 
 !TSTheme class methodsFor: 'fonts' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 labelFont

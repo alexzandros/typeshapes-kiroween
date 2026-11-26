@@ -34,7 +34,7 @@ types. OCaml is the first language we read them from.
 | `string` | long rounded ribbon | moss green `#7BC043` |
 | `bool` | triangle | potion purple `#9B5DE5` |
 | `char` | diamond | candle yellow `#F5D547` |
-| `unit` | small hollow ring | bone grey `#C9C5BA` |
+| `unit` | hollow ring with a thick rim | bone grey `#C9C5BA` |
 
 Shapes differ in outline, not only colour, so the language works for
 colour-blind readers and in greyscale screenshots.
@@ -78,12 +78,15 @@ Shapes sit side by side on one flat tray with `×` dividers: "this AND that".
 
 ## Ghosts (type variables)
 
-A ghost is a translucent shape with a wavy bottom edge and a letter.
+A ghost is a translucent shape with a wavy bottom edge, two eyes and a large
+bold letter.
 
 - A ghost can take any shape, but once it does, every copy of that ghost must
   take the same shape. This is the whole idea of generic code.
 - Within one diagram each letter keeps one colour, so `'a -> 'a` reads as "the
-  same ghost goes in and comes out".
+  same ghost goes in and comes out". Colours are handed out in reading order
+  from a saturated palette drawn at 70% opacity: ice blue `#6EC6FF`, magenta
+  `#FF5CC8`, lime `#C6FF4D`, coral `#FF8A5C`, violet `#B58CFF`, aqua `#4DFFD2`.
 - A ghost that appears only on the plug side (`'a -> 'b`) is a machine that
   never delivers: the plug is drawn hollow.
 
