@@ -72,9 +72,12 @@ Shapes sit side by side on one flat tray with `×` dividers: "this AND that".
 ## Cards (type definitions)
 
 - A variant is a card with rows separated by "or" bars. Each row has the
-  constructor name and the tray it carries. Exactly one row is ever filled.
+  constructor name on an amber chip and the shape or tray it carries.
+  Exactly one row is ever filled.
 - A record is a card with labelled drawers. A `mutable` drawer has a wavy
-  border and a small key: its contents can change.
+  gold border and a small key: its contents can change.
+- A type alias (`type id = int`) is a card holding the shape it names; an
+  abstract type is a card holding a crate labelled "abstract".
 - A recursive reference (a `tree` inside a `tree`) is drawn as a small copy of
   the card's silhouette with a curling arrow, not by drawing the card again.
 
@@ -107,8 +110,12 @@ its type.
 
 ## Sparks (type errors)
 
-The two shapes that disagree are drawn next to each other with red sparks
-where their outlines clash. OCaml's message is written beneath, unchanged.
+For a type clash ("this has type X but an expression was expected of type
+Y"), the shape OCaml found and the shape it expected are drawn side by side,
+captioned "found" and "expected", with a red spark burst between them. The
+helper reads both types from OCaml's unification trace, so they are real
+shapes, not parsed text. OCaml's message is shown next to them, unchanged.
+Other errors (syntax errors, unbound names) show the spark alone.
 
 ## Crates
 

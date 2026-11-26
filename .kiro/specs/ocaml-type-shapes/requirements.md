@@ -88,6 +88,8 @@ button, so that I see what OCaml infers without leaving the image.
 
 1. WHEN the Helper reports an error THEN the row SHALL show a spark icon and
    OCaml's message unchanged.
+3. WHEN the error is a type clash THEN the row SHALL draw the found type and
+   the expected type as shapes on either side of the spark.
 2. Code after an error SHALL still be checked and drawn.
 
 ## Requirement 10: Unsupported types never break the view

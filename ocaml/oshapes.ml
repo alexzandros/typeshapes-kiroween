@@ -6,7 +6,8 @@
           | {"kind":"type","name":..,"params":[TYPE..], one of
                "variant":[{"name":..,"args":[TYPE..]} | {"name":..,"record":[FIELD..]}]
                "record":[FIELD..]   "alias":TYPE   "abstract":true }
-          | {"kind":"error","message":..}
+          | {"kind":"error","message":.., optionally "got":TYPE,"expected":TYPE}
+            (got/expected: the two shapes that do not fit, for type clashes)
      FIELD = {"name":..,"mutable":bool,"type":TYPE}
      TYPE  = {"k":"var","name":"a"}
            | {"k":"arrow","label":"" | "l" | "?l","arg":TYPE,"res":TYPE}
@@ -151,9 +152,29 @@ let item = function
            params body)
   | _ -> None
 
+(* For "this has type X but was expected of type Y" errors, the two shapes that
+   do not fit: the outermost difference in the unification trace. *)
+let clash_of_exn = function
+  | Typecore.Error
+      (_, _, (Typecore.Expr_type_clash (err, _, _) | Typecore.Pattern_type_clash (err, _)))
+    ->
+      List.find_map
+        (function
+          | Errortrace.Diff { Errortrace.got; expected } -> Some (got.Errortrace.ty, expected.Errortrace.ty)
+          | _ -> None)
+        err.Errortrace.trace
+  | _ -> None
+
 let error_item exn =
   let message = Format.asprintf "%a" Location.report_exception exn in
-  Printf.sprintf {|{"kind":"error","message":%s}|} (json_string message)
+  match clash_of_exn exn with
+  | Some (got, expected) ->
+      let names = ref [] in
+      let got = ty names got in
+      let expected = ty names expected in
+      Printf.sprintf {|{"kind":"error","message":%s,"got":%s,"expected":%s}|}
+        (json_string message) got expected
+  | None -> Printf.sprintf {|{"kind":"error","message":%s}|} (json_string message)
 
 let () =
   let src = In_channel.input_all stdin in

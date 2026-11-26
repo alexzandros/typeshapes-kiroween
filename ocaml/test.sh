@@ -48,6 +48,12 @@ check("person.age is mutable", [f["mutable"] for f in types["person"]["record"]]
 check("two type errors reported", len(errors) == 2)
 check("error message mentions string vs int",
       "string" in errors[0]["message"] and "int" in errors[0]["message"])
+check("1 + \"2\": got string, expected int",
+      errors[0]["got"]["name"] == "string" and errors[0]["expected"]["name"] == "int")
+check("talk 42: got int, expected an open object",
+      errors[1]["got"]["name"] == "int" and errors[1]["expected"]["k"] == "object"
+      and errors[1]["expected"]["open"] is True)
+check("syntax errors carry no clash", "got" not in run("let x = ;;")["items"][0])
 
 esc = run('let s = "quote \\" backslash \\\\ tab";;\nlet bad = "a\\tb" + 1;;')
 check("JSON escaping survives quotes and tabs", esc["items"][0]["kind"] == "val")

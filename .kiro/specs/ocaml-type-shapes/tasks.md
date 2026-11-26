@@ -39,10 +39,11 @@
   - [x] 6.4 `TSPuppetMorph` (sealed and torn)
   - _Requirements: 4, 5, 6.3, 8_
 
-- [ ] 7. Cards and sparks
-  - [ ] 7.1 `TSCardMorph` for variants and records, mutable drawers
-  - [ ] 7.2 `TSRecursionMorph` and recursion detection in the factory context
-  - [ ] 7.3 `TSSparkMorph`
+- [x] 7. Cards and sparks
+  - [x] 7.1 `TSCardMorph` for variants and records, mutable drawers
+  - [x] 7.2 `TSRecursionMorph` and recursion detection in the factory context
+  - [x] 7.3 `TSSparkMorph`, and `TSClashMorph` showing found vs expected
+        (helper adds `got`/`expected` types to type-clash errors)
   - _Requirements: 7, 9.1_
 
 - [ ] 8. Workbench

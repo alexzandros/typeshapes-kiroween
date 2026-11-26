@@ -1,4 +1,4 @@
-'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 6:01:44 pm'!
+'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 6:40:38 pm'!
 'Description TypeShapes draws OCaml''s inferred types as shapes. It runs the oshapes helper (ocaml/ in the repository) through OSProcess and reads its JSON.'!
 !provides: 'TypeShapes' '0.0.0'!
 !requires: 'OSProcess' '0.0.0' '*.*.*'!
@@ -27,6 +27,26 @@ TSShapeMorph subclass: #TSAtomMorph
 	category: 'TypeShapes-Morphs'!
 !classDefinition: 'TSAtomMorph class' category: #'TypeShapes-Morphs'!
 TSAtomMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSCardMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSCardMorph
+	instanceVariableNames: 'header orBars chips'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSCardMorph class' category: #'TypeShapes-Morphs'!
+TSCardMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSClashMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSClashMorph
+	instanceVariableNames: 'sparkX slots'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSClashMorph class' category: #'TypeShapes-Morphs'!
+TSClashMorph class
 	instanceVariableNames: ''!
 
 !classDefinition: #TSContainerMorph category: #'TypeShapes-Morphs'!
@@ -59,6 +79,16 @@ TSShapeMorph subclass: #TSDeckSheetMorph
 TSDeckSheetMorph class
 	instanceVariableNames: ''!
 
+!classDefinition: #TSDrawersMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSDrawersMorph
+	instanceVariableNames: 'drawers'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSDrawersMorph class' category: #'TypeShapes-Morphs'!
+TSDrawersMorph class
+	instanceVariableNames: ''!
+
 !classDefinition: #TSGhostMorph category: #'TypeShapes-Morphs'!
 TSShapeMorph subclass: #TSGhostMorph
 	instanceVariableNames: ''
@@ -89,6 +119,16 @@ TSShapeMorph subclass: #TSPuppetMorph
 TSPuppetMorph class
 	instanceVariableNames: ''!
 
+!classDefinition: #TSRecursionMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSRecursionMorph
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSRecursionMorph class' category: #'TypeShapes-Morphs'!
+TSRecursionMorph class
+	instanceVariableNames: ''!
+
 !classDefinition: #TSSocketMorph category: #'TypeShapes-Morphs'!
 TSShapeMorph subclass: #TSSocketMorph
 	instanceVariableNames: 'label inner'
@@ -97,6 +137,16 @@ TSShapeMorph subclass: #TSSocketMorph
 	category: 'TypeShapes-Morphs'!
 !classDefinition: 'TSSocketMorph class' category: #'TypeShapes-Morphs'!
 TSSocketMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSSparkMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSSparkMorph
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSSparkMorph class' category: #'TypeShapes-Morphs'!
+TSSparkMorph class
 	instanceVariableNames: ''!
 
 !classDefinition: #TSTrayMorph category: #'TypeShapes-Morphs'!
@@ -171,7 +221,7 @@ TSItem class
 
 !classDefinition: #TSErrorItem category: #'TypeShapes-Model'!
 TSItem subclass: #TSErrorItem
-	instanceVariableNames: 'message'
+	instanceVariableNames: 'message got expected'
 	classVariableNames: ''
 	poolDictionaries: ''
 	category: 'TypeShapes-Model'!
@@ -508,6 +558,124 @@ canBeHole
 holeRimColor
 	^ TSTheme atomColorFor: self atomName! !
 
+!TSCardMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+layoutShape
+	"The definition of a named type. A variant has one row per constructor with or bars between them; a record has drawers."
+	| pad font headerH y maxW |
+	self removeAllMorphs.
+	pad := 10.
+	font := TSTheme codeFont.
+	header := type printedHeader.
+	headerH := font lineSpacing ceiling + 10.
+	y := headerH + pad.
+	maxW := (font widthOfString: header) ceiling + (2 * pad).
+	orBars := OrderedCollection new.
+	chips := OrderedCollection new.
+	type isVariant ifTrue: [
+		type cases withIndexDo: [ :each :i | | chipW payload rowH |
+			chipW := (font widthOfString: each name) ceiling + 18.
+			payload := self payloadFor: each.
+			rowH := payload ifNil: [ 24 ] ifNotNil: [ payload morphExtent y max: 24 ].
+			chips add: each name -> ((pad @ (y + ((rowH - 24) / 2)) rounded) extent: chipW @ 24).
+			payload ifNotNil: [
+				self place: payload at: (pad + chipW + 10) @ y.
+				maxW := maxW max: pad + chipW + 10 + payload morphExtent x + pad ].
+			maxW := maxW max: pad + chipW + pad.
+			y := y + rowH.
+			i < type cases size ifTrue: [
+				orBars add: y + 11.
+				y := y + 22 ] ] ].
+	type isRecord ifTrue: [ | drawers |
+		drawers := self place: (TSDrawersMorph type: type fields context: context) at: pad @ y.
+		maxW := maxW max: drawers morphExtent x + (2 * pad).
+		y := y + drawers morphExtent y ].
+	type isAlias ifTrue: [ | s |
+		s := self place: (self shapeFor: type alias) at: pad @ y.
+		maxW := maxW max: s morphExtent x + (2 * pad).
+		y := y + s morphExtent y ].
+	type isAbstract ifTrue: [ | s |
+		s := self place: (TSCrateMorph label: 'abstract' context: context) at: pad @ y.
+		maxW := maxW max: s morphExtent x + (2 * pad).
+		y := y + s morphExtent y ].
+	self morphExtent: maxW ceiling @ (y + pad) ceiling! !
+
+!TSCardMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+payloadFor: aCase
+	"What a constructor carries: nothing, one shape, a tray of shapes, or drawers for an inline record."
+	aCase hasRecord ifTrue: [ ^ TSDrawersMorph type: aCase fields context: context ].
+	aCase args isEmpty ifTrue: [ ^ nil ].
+	aCase args size = 1 ifTrue: [ ^ self shapeFor: aCase args first ].
+	^ self shapeFor: (TSTuple items: aCase args)! !
+
+!TSCardMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+drawOn: aCanvas
+	| r font headerH |
+	font := TSTheme codeFont.
+	headerH := font lineSpacing ceiling + 10.
+	r := 1 @ 1 corner: self morphExtent - 1.
+	aCanvas strokeWidth: 2 color: TSTheme frameColor fillColor: TSTheme cardColor do: [
+		aCanvas roundRectangleMinX: r left maxX: r right minY: r top maxY: r bottom rx: 8 ry: 8 ].
+	aCanvas strokeWidth: 0 color: Color transparent fillColor: (TSTheme frameColor alpha: 0.3) do: [
+		aCanvas roundTopRectangleMinX: r left + 1 maxX: r right - 1 minY: r top + 1 maxY: r top + headerH rx: 7 ry: 7 ].
+	self drawString: header at: 10 @ (r top + 5) on: aCanvas font: font color: TSTheme ink.
+	orBars do: [ :by | | textW mid |
+		textW := (TSTheme smallFont widthOfString: 'or') + 12.
+		mid := self morphExtent x / 2.
+		aCanvas line: 10 @ by to: (mid - (textW / 2)) @ by width: 1.5 color: TSTheme frameColor.
+		aCanvas line: (mid + (textW / 2)) @ by to: (self morphExtent x - 10) @ by width: 1.5 color: TSTheme frameColor.
+		self drawCentered: 'or' on: aCanvas font: TSTheme smallFont color: TSTheme frameColor in: ((mid - (textW / 2)) @ (by - 8) corner: (mid + (textW / 2)) @ (by + 8)) ].
+	chips do: [ :each |
+		aCanvas strokeWidth: 1.5 color: TSTheme frameColor fillColor: TSTheme chipColor do: [
+			aCanvas roundRectangleMinX: each value left maxX: each value right minY: each value top maxY: each value bottom rx: 5 ry: 5 ].
+		self drawCentered: each key on: aCanvas font: font color: TSTheme ink in: each value ]! !
+
+!TSCardMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+chips
+	"Constructor name -> chip rectangle, in definition order."
+	^ chips! !
+
+!TSCardMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+orBars
+	^ orBars! !
+
+!TSClashMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 11:39:35 pm (UTC)'!
+layoutShape
+	"The shape OCaml found, a spark, and the shape it needed: they do not fit. Each shape sits centred in a slot as wide as its caption."
+	| pad font labelH found spark wanted h x |
+	self removeAllMorphs.
+	pad := 8.
+	font := TSTheme smallFont.
+	labelH := font lineSpacing ceiling + 4.
+	found := self shapeFor: type got.
+	spark := TSSparkMorph type: nil context: context.
+	wanted := self shapeFor: type expected.
+	h := (found morphExtent y max: wanted morphExtent y) max: spark morphExtent y.
+	slots := OrderedCollection new.
+	x := pad.
+	{ 'found' -> found. nil -> spark. 'expected' -> wanted } do: [ :each | | w |
+		w := each key
+			ifNil: [ each value morphExtent x + 20 ]
+			ifNotNil: [ :caption | each value morphExtent x max: (font widthOfString: caption) ceiling + 4 ].
+		self place: each value at: (x + ((w - each value morphExtent x) / 2)) rounded @ (pad + ((h - each value morphExtent y) / 2)) rounded.
+		each key
+			ifNil: [ sparkX := x + (w / 2) ]
+			ifNotNil: [ slots add: each key -> (x @ (pad + h + 2) extent: w @ labelH) ].
+		x := x + w + 6 ].
+	self morphExtent: (x - 6 + pad) ceiling @ (pad + h + labelH + pad) ceiling! !
+
+!TSClashMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:39:35 pm (UTC)'!
+drawOn: aCanvas
+	| font spark h |
+	font := TSTheme smallFont.
+	h := self morphExtent y.
+	self drawPanel: (1 @ 1 corner: self morphExtent - 1) on: aCanvas fill: (TSTheme hex: '3A1C2A') radius: 6.
+	slots do: [ :each |
+		self drawCentered: each key on: aCanvas font: font color: TSTheme ink in: each value ].
+	spark := TSTheme sparkColor.
+	#(-1 1) do: [ :side |
+		aCanvas line: (sparkX + (side * 20)) @ 14 to: (sparkX + (side * 25)) @ 9 width: 2 color: spark.
+		aCanvas line: (sparkX + (side * 20)) @ (h - 30) to: (sparkX + (side * 25)) @ (h - 25) width: 2 color: spark ]! !
+
 !TSContainerMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
 kind
 	"list, array, option and ref have their own drawing; any other constructor is a labelled crate with windows."
@@ -673,6 +841,77 @@ layoutShape
 !TSDeckSheetMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:43:44 pm (UTC)'!
 drawOn: aCanvas
 	self drawPanel: (1 @ 1 corner: self morphExtent - 1) on: aCanvas fill: TSTheme trayColor radius: 5! !
+
+!TSDrawersMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+layoutShape
+	"One labelled drawer per record field. type holds the fields."
+	| pad gap font labelW keyW shapeX y rows maxShapeW w |
+	self removeAllMorphs.
+	pad := 0.
+	gap := 6.
+	font := TSTheme codeFont.
+	labelW := type inject: 20 into: [ :m :each | m max: (font widthOfString: each name) ceiling ].
+	keyW := (type anySatisfy: [ :each | each isMutable ]) ifTrue: [ 20 ] ifFalse: [ 0 ].
+	shapeX := pad + 10 + labelW + keyW + 12.
+	y := pad.
+	rows := OrderedCollection new.
+	maxShapeW := 0.
+	type do: [ :each | | s rowH |
+		s := self shapeFor: each type.
+		rowH := (s morphExtent y max: 22) + 10.
+		self place: s at: shapeX @ (y + ((rowH - s morphExtent y) / 2)) rounded.
+		maxShapeW := maxShapeW max: s morphExtent x.
+		rows add: each -> (y @ rowH).
+		y := y + rowH + gap ].
+	w := shapeX + maxShapeW + 10 + pad.
+	drawers := rows collect: [ :each |
+		each key -> ((pad @ each value x) extent: (w - (2 * pad)) @ each value y) ].
+	self morphExtent: w ceiling @ ((y - gap + pad) max: 10) ceiling! !
+
+!TSDrawersMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+drawKeyAt: aPoint on: aCanvas
+	"A small key: this drawer can be opened and its contents changed."
+	| gold |
+	gold := TSTheme atomColorFor: 'char'.
+	aCanvas strokeWidth: 1.5 color: gold fillColor: Color transparent do: [
+		aCanvas circleCenter: (aPoint x + 4) @ aPoint y radius: 3.5 ].
+	aCanvas line: (aPoint x + 7.5) @ aPoint y to: (aPoint x + 15) @ aPoint y width: 1.5 color: gold.
+	aCanvas line: (aPoint x + 12) @ aPoint y to: (aPoint x + 12) @ (aPoint y + 3.5) width: 1.5 color: gold.
+	aCanvas line: (aPoint x + 15) @ aPoint y to: (aPoint x + 15) @ (aPoint y + 3.5) width: 1.5 color: gold! !
+
+!TSDrawersMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+drawOn: aCanvas
+	| font |
+	font := TSTheme codeFont.
+	drawers do: [ :each | | field r cy |
+		field := each key.
+		r := each value insetBy: 1.
+		cy := r top + (r height / 2).
+		field isMutable
+			ifTrue: [
+				aCanvas strokeWidth: 1.5 color: (TSTheme atomColorFor: 'char') fillColor: TSTheme trayColor do: [ self wavyRect: r on: aCanvas ].
+				self drawKeyAt: (r left + 14 + (font widthOfString: field name)) @ cy on: aCanvas ]
+			ifFalse: [ self drawPanel: r on: aCanvas fill: TSTheme trayColor radius: 4 ].
+		self drawString: field name at: (r left + 8) @ (cy - (font lineSpacing / 2)) on: aCanvas font: font color: TSTheme ink ]! !
+
+!TSDrawersMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:38:11 pm (UTC)'!
+wavyRect: r on: aCanvas
+	"A rectangle with wobbly edges: what is inside can change."
+	| corners |
+	corners := { r topLeft. r topRight. r bottomRight. r bottomLeft. r topLeft }.
+	aCanvas moveTo: r topLeft.
+	1 to: 4 do: [ :side | | from to length n direction normal |
+		from := corners at: side.
+		to := corners at: side + 1.
+		length := from dist: to.
+		n := (length / 10) rounded max: 1.
+		direction := (to - from) / length.
+		normal := (direction y negated @ direction x) * 2.5.
+		1 to: n do: [ :i |
+			aCanvas
+				quadraticBezierTo: from + ((to - from) * (i / n))
+				control: from + ((to - from) * ((i - 0.5) / n)) + (i odd ifTrue: [ normal ] ifFalse: [ normal negated ]) ] ].
+	aCanvas closePath! !
 
 !TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
 drawDetailsOn: aCanvas
@@ -856,6 +1095,27 @@ drawOn: aCanvas
 			do: [ aCanvas roundRectangleMinX: each value left maxX: each value right minY: each value top maxY: each value bottom rx: 11 ry: 11 ].
 		self drawCentered: each key on: aCanvas font: TSTheme codeFont color: TSTheme ink in: each value ]! !
 
+!TSRecursionMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+naturalExtent
+	^ ((TSTheme smallFont widthOfString: type baseName) + 36) ceiling @ 30! !
+
+!TSRecursionMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+drawOn: aCanvas
+	"A small dashed outline of the card being defined, with a curling arrow: this shape contains itself."
+	| r cx cy rad k |
+	r := 1 @ 1 corner: self morphExtent - 1.
+	aCanvas fillRectangle: r color: TSTheme cardColor.
+	self drawDashedRect: r on: aCanvas color: TSTheme frameColor width: 1.5.
+	cx := 15. cy := self morphExtent y / 2. rad := 7. k := rad * 0.5523.
+	aCanvas strokeWidth: 2 color: TSTheme ink fillColor: Color transparent do: [
+		aCanvas moveTo: cx @ (cy - rad).
+		aCanvas cubicBezierTo: (cx + rad) @ cy control1: (cx + k) @ (cy - rad) control2: (cx + rad) @ (cy - k).
+		aCanvas cubicBezierTo: cx @ (cy + rad) control1: (cx + rad) @ (cy + k) control2: (cx + k) @ (cy + rad).
+		aCanvas cubicBezierTo: (cx - rad) @ cy control1: (cx - k) @ (cy + rad) control2: (cx - rad) @ (cy + k) ].
+	aCanvas line: (cx - rad) @ (cy - 2) to: (cx - rad - 4) @ (cy + 3) width: 2 color: TSTheme ink.
+	aCanvas line: (cx - rad) @ (cy - 2) to: (cx - rad + 4) @ (cy + 3) width: 2 color: TSTheme ink.
+	self drawString: type baseName at: 27 @ (cy - (TSTheme smallFont lineSpacing / 2)) on: aCanvas font: TSTheme smallFont color: TSTheme ink! !
+
 !TSSocketMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 10:41:36 pm (UTC)'!
 setLabel: aString
 	label := aString ifNil: [ '' ]! !
@@ -906,6 +1166,37 @@ drawOn: aCanvas
 !TSSocketMorph class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:41:36 pm (UTC)'!
 type: aType context: aContext label: aString
 	^ self new setLabel: aString; setType: aType context: aContext; yourself! !
+
+!TSSparkMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+naturalExtent
+	^ 36 @ 36! !
+
+!TSSparkMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+drawDetailsOn: aCanvas
+	self drawCentered: '!!' on: aCanvas font: TSTheme ghostFont color: TSTheme ink in: self shapeRect! !
+
+!TSSparkMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+fillColor
+	^ TSTheme sparkColor! !
+
+!TSSparkMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+silhouetteOn: aCanvas in: r
+	"A ten-pointed burst: two shapes collided here."
+	| c outer inner points |
+	c := r center.
+	outer := (r width min: r height) / 2.
+	inner := outer * 0.45.
+	points := (0 to: 19) collect: [ :i | | angle radius |
+		angle := (i * Float pi / 10) - (Float pi / 2).
+		radius := i even ifTrue: [ outer ] ifFalse: [ inner ].
+		c + ((angle cos * radius) @ (angle sin * radius)) ].
+	aCanvas moveTo: points first.
+	points allButFirst do: [ :each | aCanvas lineTo: each ].
+	aCanvas closePath! !
+
+!TSSparkMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+strokeColor
+	^ TSTheme hex: 'FFD166'! !
 
 !TSTrayMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
 layoutShape
@@ -1108,6 +1399,15 @@ testErrorAndUnknownItems
 	self assert: (self item: '{"kind":"module"}') isError.
 	self assert: (TSItem fromJson: 'nonsense') isError! !
 
+!TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+testErrorItemWithClash
+	| e |
+	e := self item: '{"kind":"error","message":"Error: ...","got":{"k":"con","name":"string","args":[]},"expected":{"k":"con","name":"int","args":[]}}'.
+	self assert: e hasClash.
+	self assert: e got baseName equals: 'string'.
+	self assert: e expected baseName equals: 'int'.
+	self deny: (self item: '{"kind":"error","message":"Syntax error"}') hasClash! !
+
 !TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
 testInlineRecordCase
 	| i |
@@ -1234,6 +1534,10 @@ from: argType to: resType
 int
 	^ TSConstructor name: 'int' args: #()! !
 
+!TSMorphTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+itemsFor: aString
+	^ TSBridge new itemsFor: aString! !
+
 !TSMorphTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
 var: aName
 	^ TSVar name: aName! !
@@ -1253,6 +1557,17 @@ testAtomsHaveDistinctOutlines
 		(TSShapeFactory diagramFor: (TSConstructor name: each args: #())) morphExtent ].
 	self assert: extents asSet size equals: extents size! !
 
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+testClashShowsFoundSparkExpected
+	| e m |
+	e := (self itemsFor: 'let bad = 1 + "2";;') first.
+	self assert: e hasClash.
+	m := TSShapeFactory diagramForItem: e.
+	self assert: (m isKindOf: TSClashMorph).
+	self assert: (m submorphs count: [ :each | each isKindOf: TSSparkMorph ]) equals: 1.
+	self assert: (m submorphs count: [ :each | each isKindOf: TSAtomMorph ]) equals: 2.
+	self assertTreeDrawsCleanly: m! !
+
 !TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
 testContainerKinds
 	#('list' 'array' 'option' 'ref' 'Hashtbl.t') do: [ :each | | m |
@@ -1262,6 +1577,22 @@ testContainerKinds
 	self assert: (TSShapeFactory diagramFor: (TSConstructor name: 'list' args: { self int })) submorphs size equals: 3.
 	self assert: (TSShapeFactory diagramFor: (TSConstructor name: 'Stdlib.ref' args: { self int })) kind equals: 'ref'.
 	self assert: (TSShapeFactory diagramFor: (TSConstructor name: 'Hashtbl.t' args: { self int. self var: 'a' })) submorphs size equals: 2! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+testErrorWithoutClashIsASpark
+	| m |
+	m := TSShapeFactory diagramForItem: (self itemsFor: 'let x = ;;') first.
+	self assert: (m isKindOf: TSSparkMorph).
+	self assertTreeDrawsCleanly: m! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+testEveryTourItemDraws
+	"Values, type cards and errors in ocaml/examples/tour.ml."
+	| items |
+	items := self itemsFor: (TSBridge repositoryRoot, '/ocaml/examples/tour.ml') asFileEntry fileContents.
+	self assert: (items count: [ :each | each isType ]) equals: 3.
+	self assert: (items count: [ :each | each isError ]) equals: 2.
+	items do: [ :each | self assertTreeDrawsCleanly: (TSShapeFactory diagramForItem: each) ]! !
 
 !TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
 testGhostColoursFollowReadingOrder
@@ -1342,6 +1673,30 @@ testOpenAndClosedPuppets
 	self assertTreeDrawsCleanly: open.
 	self assertTreeDrawsCleanly: (TSShapeFactory diagramFor: (TSObject methods: #() isOpen: false))! !
 
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+testOtherTypesNamedLikeAFieldAreNotRecursive
+	"Only the type being defined is recursive; a list inside it is still a deck."
+	| m |
+	m := TSShapeFactory diagramForItem: (self itemsFor: 'type bag = { items : int list };;') first.
+	m allMorphsDo: [ :each | self deny: (each isKindOf: TSRecursionMorph) ]! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+testRecordCardHasDrawers
+	| m drawers |
+	m := TSShapeFactory diagramForItem: (self itemsFor: 'type person = { name : string; mutable age : int };;') first.
+	drawers := m submorphs detect: [ :each | each isKindOf: TSDrawersMorph ].
+	self assert: drawers submorphs size equals: 2.
+	self assertTreeDrawsCleanly: m! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+testRecursiveReferencesBecomeMarkers
+	| m markers |
+	m := TSShapeFactory diagramForItem: (self itemsFor: 'type ''a tree = Leaf | Node of ''a tree * ''a * ''a tree;;') first.
+	markers := OrderedCollection new.
+	m allMorphsDo: [ :each | (each isKindOf: TSRecursionMorph) ifTrue: [ markers add: each ] ].
+	self assert: markers size equals: 2.
+	self assertTreeDrawsCleanly: m! !
+
 !TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
 testSameGhostSameColour
 	| ctx a1 b a2 |
@@ -1371,6 +1726,15 @@ testUnsupportedBecomesCrateWithPrintedType
 	self assert: (m isKindOf: TSCrateMorph).
 	self assert: m label equals: '[> `Red ]'.
 	self assertDrawsCleanly: m! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:39:53 pm (UTC)'!
+testVariantCardHasChipsAndOrBars
+	| m |
+	m := TSShapeFactory diagramForItem: (self itemsFor: 'type suit = Hearts | Diamonds | Clubs | Spades;;') first.
+	self assert: (m isKindOf: TSCardMorph).
+	self assert: (m chips collect: [ :each | each key ]) asArray equals: #('Hearts' 'Diamonds' 'Clubs' 'Spades').
+	self assert: m orBars size equals: 3.
+	self assertTreeDrawsCleanly: m! !
 
 !TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:57:41 pm (UTC)'!
 testWholeTourDraws
@@ -1518,7 +1882,7 @@ isType
 isValue
 	^ false! !
 
-!TSItem class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
+!TSItem class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 11:37:03 pm (UTC)'!
 fromJson: aDictionary
 	"Answer the item for one entry of the helper's items list."
 	| kind |
@@ -1527,21 +1891,48 @@ fromJson: aDictionary
 	kind := aDictionary at: 'kind' ifAbsent: [ nil ].
 	kind = 'val' ifTrue: [ ^ TSValueItem fromJson: aDictionary ].
 	kind = 'type' ifTrue: [ ^ TSTypeItem fromJson: aDictionary ].
-	kind = 'error' ifTrue: [ ^ TSErrorItem message: (aDictionary at: 'message' ifAbsent: [ 'Unknown error' ]) ].
+	kind = 'error' ifTrue: [ ^ TSErrorItem fromJson: aDictionary ].
 	^ TSErrorItem message: 'Unknown item kind from the helper: ', kind printString! !
 
 !TSErrorItem methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
 setMessage: aString
 	message := aString! !
 
+!TSErrorItem methodsFor: 'private' stamp: ' 26/Nov/2026, 11:37:03 pm (UTC)'!
+setMessage: aString got: gotType expected: expectedType
+	message := aString.
+	got := gotType.
+	expected := expectedType! !
+
+!TSErrorItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 11:37:03 pm (UTC)'!
+expected
+	"The type OCaml needed there, for a type clash; otherwise nil."
+	^ expected! !
+
+!TSErrorItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 11:37:03 pm (UTC)'!
+got
+	"The type OCaml found, for a type clash; otherwise nil."
+	^ got! !
+
 !TSErrorItem methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
 message
 	"Answer OCaml's error message, unchanged."
 	^ message! !
 
+!TSErrorItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 11:37:03 pm (UTC)'!
+hasClash
+	^ got notNil and: [ expected notNil ]! !
+
 !TSErrorItem methodsFor: 'testing' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
 isError
 	^ true! !
+
+!TSErrorItem class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 11:37:03 pm (UTC)'!
+fromJson: aDictionary
+	^ self new
+		setMessage: (aDictionary at: 'message' ifAbsent: [ 'Unknown error' ])
+		got: ((aDictionary at: 'got' ifAbsent: [ nil ]) ifNotNil: [ :t | TSType fromJson: t ])
+		expected: ((aDictionary at: 'expected' ifAbsent: [ nil ]) ifNotNil: [ :t | TSType fromJson: t ])! !
 
 !TSErrorItem class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
 message: aString
@@ -1973,6 +2364,15 @@ isRoot: aType
 	"Answer whether aType is the whole diagram, not a part of it."
 	^ rootType == aType! !
 
+!TSShapeContext class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 11:37:03 pm (UTC)'!
+forClash: anErrorItem
+	"The found and expected types share ghost names, so they share ghost colours."
+	| names |
+	names := OrderedCollection new.
+	anErrorItem got addVariablesTo: names.
+	anErrorItem expected addVariablesTo: names.
+	^ self new registerGhosts: names; yourself! !
+
 !TSShapeContext class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:57:18 pm (UTC)'!
 forType: aType
 	"Answer a context whose ghost colours follow aType's reading order."
@@ -1981,18 +2381,36 @@ forType: aType
 		rootType: aType;
 		yourself! !
 
+!TSShapeContext class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 11:37:03 pm (UTC)'!
+forTypeItem: aTypeItem
+	"Ghosts follow the definition's parameters; references to the type itself become recursion markers."
+	^ self new
+		registerGhosts: (aTypeItem params inject: OrderedCollection new into: [ :acc :each | each addVariablesTo: acc. acc ]);
+		recursiveName: aTypeItem name;
+		yourself! !
+
 !TSShapeFactory class methodsFor: 'shapes' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
 diagramFor: aType
 	"Answer the morph for a whole type, with ghost colours assigned in reading order."
 	^ self morphFor: aType in: (TSShapeContext forType: aType)! !
 
-!TSShapeFactory class methodsFor: 'shapes' stamp: ' 26/Nov/2026, 10:42:40 pm (UTC)'!
+!TSShapeFactory class methodsFor: 'shapes' stamp: ' 26/Nov/2026, 11:37:03 pm (UTC)'!
+diagramForItem: anItem
+	"Answer the diagram for one result row: a value's shape, a type's card, or the clash for an error."
+	anItem isValue ifTrue: [ ^ self diagramFor: anItem type ].
+	anItem isType ifTrue: [ ^ TSCardMorph type: anItem context: (TSShapeContext forTypeItem: anItem) ].
+	anItem hasClash ifTrue: [ ^ TSClashMorph type: anItem context: (TSShapeContext forClash: anItem) ].
+	^ TSSparkMorph type: nil context: nil! !
+
+!TSShapeFactory class methodsFor: 'shapes' stamp: ' 26/Nov/2026, 11:37:03 pm (UTC)'!
 morphFor: aType in: aContext
 	aType isVar ifTrue: [ ^ TSGhostMorph type: aType context: aContext ].
 	aType isAtom ifTrue: [ ^ TSAtomMorph type: aType context: aContext ].
 	aType isArrow ifTrue: [ ^ TSMachineMorph type: aType context: aContext ].
 	aType isTuple ifTrue: [ ^ TSTrayMorph type: aType context: aContext ].
 	aType isObject ifTrue: [ ^ TSPuppetMorph type: aType context: aContext ].
+	(aType isConstructor and: [ aContext notNil and: [ aContext recursiveName = aType baseName ] ])
+		ifTrue: [ ^ TSRecursionMorph type: aType context: aContext ].
 	aType isConstructor ifTrue: [ ^ TSContainerMorph type: aType context: aContext ].
 	^ TSCrateMorph type: aType context: aContext! !
 
@@ -2010,6 +2428,15 @@ atomColorFor: atomName
 background
 	"Night blue."
 	^ self hex: '1B1F3B'! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+cardColor
+	^ self hex: '2F2547'! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
+chipColor
+	"Constructor name chips on variant cards."
+	^ self hex: '9C6B30'! !
 
 !TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:41:02 pm (UTC)'!
 containerColor
