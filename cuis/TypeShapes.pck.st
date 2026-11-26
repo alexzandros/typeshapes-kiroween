@@ -1,4 +1,4 @@
-'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 6:40:38 pm'!
+'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 6:49:52 pm'!
 'Description TypeShapes draws OCaml''s inferred types as shapes. It runs the oshapes helper (ocaml/ in the repository) through OSProcess and reads its JSON.'!
 !provides: 'TypeShapes' '0.0.0'!
 !requires: 'OSProcess' '0.0.0' '*.*.*'!
@@ -8,6 +8,36 @@ SystemOrganization addCategory: #'TypeShapes-Morphs'!
 SystemOrganization addCategory: #'TypeShapes-UI'!
 SystemOrganization addCategory: #'TypeShapes-Tests'!
 
+
+!classDefinition: #TSWorkbench category: #'TypeShapes-UI'!
+TextModel subclass: #TSWorkbench
+	instanceVariableNames: 'items status isChecking'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-UI'!
+!classDefinition: 'TSWorkbench class' category: #'TypeShapes-UI'!
+TSWorkbench class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSResultRowMorph category: #'TypeShapes-UI'!
+LinearLayoutMorph subclass: #TSResultRowMorph
+	instanceVariableNames: 'item'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-UI'!
+!classDefinition: 'TSResultRowMorph class' category: #'TypeShapes-UI'!
+TSResultRowMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSWorkbenchWindow category: #'TypeShapes-UI'!
+SystemWindow subclass: #TSWorkbenchWindow
+	instanceVariableNames: 'codePane resultsPane resultsColumn statusLabel'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-UI'!
+!classDefinition: 'TSWorkbenchWindow class' category: #'TypeShapes-UI'!
+TSWorkbenchWindow class
+	instanceVariableNames: ''!
 
 !classDefinition: #TSShapeMorph category: #'TypeShapes-Morphs'!
 BoxMorph subclass: #TSShapeMorph
@@ -189,6 +219,16 @@ TestCase subclass: #TSMorphTest
 TSMorphTest class
 	instanceVariableNames: ''!
 
+!classDefinition: #TSWorkbenchTest category: #'TypeShapes-Tests'!
+TestCase subclass: #TSWorkbenchTest
+	instanceVariableNames: 'window'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Tests'!
+!classDefinition: 'TSWorkbenchTest class' category: #'TypeShapes-Tests'!
+TSWorkbenchTest class
+	instanceVariableNames: ''!
+
 !classDefinition: #TSBridge category: #'TypeShapes-Bridge'!
 Object subclass: #TSBridge
 	instanceVariableNames: 'helperPath timeoutSeconds'
@@ -359,6 +399,244 @@ Object subclass: #TSTheme
 TSTheme class
 	instanceVariableNames: ''!
 
+
+!TSWorkbench methodsFor: 'initialization' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+initialize
+	super initialize.
+	items := #().
+	isChecking := false.
+	status := 'Type OCaml and press Check.'.
+	self contents: self class defaultCode! !
+
+!TSWorkbench methodsFor: 'accessing' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+items
+	"The results of the last check, in source order."
+	^ items! !
+
+!TSWorkbench methodsFor: 'accessing' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+status
+	^ status! !
+
+!TSWorkbench methodsFor: 'accessing' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+summary
+	"Like: 4 values, 1 type, 1 error."
+	| parts |
+	parts := OrderedCollection new.
+	{ 'value' -> #isValue. 'type' -> #isType. 'error' -> #isError } do: [ :each | | n |
+		n := items count: [ :i | i perform: each value ].
+		n > 0 ifTrue: [ parts add: n printString, ' ', each key, (n = 1 ifTrue: [ '' ] ifFalse: [ 's' ]) ] ].
+	parts isEmpty ifTrue: [ ^ 'Nothing to show.' ].
+	^ String streamContents: [ :s | parts do: [ :each | s nextPutAll: each ] separatedBy: [ s nextPutAll: ', ' ] ]! !
+
+!TSWorkbench methodsFor: 'testing' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+isChecking
+	^ isChecking == true! !
+
+!TSWorkbench methodsFor: 'checking' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+check
+	"Ask OCaml for the types in a background process, so Morphic keeps running, then show them from the UI process."
+	| code |
+	self isChecking ifTrue: [ ^ self ].
+	isChecking := true.
+	self setStatus: 'Asking OCaml...'.
+	code := self actualContents asString.
+	[ | result |
+		result := [ TSBridge new itemsFor: code ]
+			on: Error
+			do: [ :e | Array with: (TSErrorItem message: 'Checking failed: ', e messageText) ].
+		UISupervisor whenUIinSafeState: [ self showItems: result ] ]
+			forkAt: Processor userBackgroundPriority! !
+
+!TSWorkbench methodsFor: 'checking' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+checkNow
+	"Check in the calling process and answer the items. For tests and scripts."
+	self showItems: (TSBridge new itemsFor: self actualContents asString).
+	^ items! !
+
+!TSWorkbench methodsFor: 'private' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+setStatus: aString
+	status := aString.
+	self triggerEvent: #statusChanged! !
+
+!TSWorkbench methodsFor: 'private' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+showItems: aCollection
+	items := aCollection.
+	isChecking := false.
+	self setStatus: self summary.
+	self triggerEvent: #itemsChanged! !
+
+!TSWorkbench methodsFor: 'examples' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+exampleFiles
+	"The .ml files in ocaml/examples, by name."
+	| dir |
+	dir := (TSBridge repositoryRoot, '/ocaml/examples') asDirectoryEntry.
+	dir exists ifFalse: [ ^ #() ].
+	^ (dir files select: [ :each | each name endsWith: '.ml' ]) asSortedCollection: [ :a :b | a name <= b name ]! !
+
+!TSWorkbench methodsFor: 'examples' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+loadExample: aFileEntry
+	self contents: aFileEntry fileContents.
+	self check! !
+
+!TSWorkbench class methodsFor: 'examples' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+defaultCode
+	^ '(* Type OCaml here and press Check. Each line becomes a shape. *)
+
+let twice f x = f (f x);;
+let shout s = String.uppercase_ascii s ^ "!!";;
+let talk thing = thing#speak;;
+let bad = 1 + "2";;
+'! !
+
+!TSWorkbench class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 11:43:58 pm (UTC)'!
+open
+	"TSWorkbench open"
+	^ TSWorkbenchWindow open: self new label: 'TypeShapes: OCaml types as shapes'! !
+
+!TSResultRowMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
+item
+	^ item! !
+
+!TSResultRowMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 11:46:34 pm (UTC)'!
+addLeft: aMorph
+	aMorph layoutSpec: (LayoutSpec keepMorphExtent offAxisEdgeWeight: 0).
+	self addMorph: aMorph! !
+
+!TSResultRowMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
+caption
+	item isValue ifTrue: [ ^ self label: item name, ' : ', item printed font: TSTheme codeFont color: TSTheme ink ].
+	item isType ifTrue: [ ^ self label: item printedHeader font: TSTheme codeFont color: TSTheme ink ].
+	^ self
+		label: (item hasClash ifTrue: [ 'These shapes do not fit:' ] ifFalse: [ 'OCaml could not read this:' ])
+		font: TSTheme codeFont
+		color: (TSTheme hex: 'FF8A80')! !
+
+!TSResultRowMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
+diagram
+	"A drawing problem in one row must not stop the others."
+	^ [ TSShapeFactory diagramForItem: item ]
+		on: Error
+		do: [ :e | TSCrateMorph label: 'could not draw: ', e messageText context: nil ]! !
+
+!TSResultRowMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
+label: aString font: aFont color: aColor
+	| label |
+	label := LabelMorph contents: aString font: aFont emphasis: 0.
+	label color: aColor.
+	^ label! !
+
+!TSResultRowMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 11:46:34 pm (UTC)'!
+setItem: anItem
+	"A caption with OCaml's own text, the diagram, and for errors OCaml's message unchanged. Everything left-aligned, like code."
+	item := anItem.
+	self color: Color transparent; separation: 6; padding: 10.
+	self axisEdgeWeight: 0.
+	self addLeft: self caption.
+	self addLeft: self diagram.
+	item isError ifTrue: [
+		item message lines do: [ :line |
+			line isEmpty ifFalse: [ self addLeft: (self label: line font: TSTheme smallFont color: (TSTheme ink alpha: 0.85)) ] ] ]! !
+
+!TSResultRowMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
+drawOn: aCanvas
+	super drawOn: aCanvas.
+	aCanvas line: 0 @ (self morphExtent y - 1) to: self morphExtent x @ (self morphExtent y - 1) width: 1 color: (TSTheme frameColor alpha: 0.35)! !
+
+!TSResultRowMorph class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
+item: anItem
+	^ self newColumn setItem: anItem! !
+
+!TSWorkbenchWindow methodsFor: 'GUI building' stamp: ' 26/Nov/2026, 11:47:24 pm (UTC)'!
+buildMorphicWindow
+	| buttons |
+	codePane := TextModelMorph withModel: model.
+	codePane askBeforeDiscardingEdits: false.
+	statusLabel := LabelMorph contents: model status font: TSTheme codeFont emphasis: 0.
+	buttons := LinearLayoutMorph newRow.
+	buttons
+		color: self windowColor;
+		separation: 6;
+		doAdoptWidgetsColor;
+		addMorph: (PluggableButtonMorph model: self action: #check label: 'Check') proportionalWidth: 0.14;
+		addMorph: (PluggableButtonMorph model: self action: #openExamplesMenu label: 'Examples') proportionalWidth: 0.14;
+		addMorph: statusLabel.
+	statusLabel layoutSpec: (LayoutSpec proportionalWidth: 0.72 fixedHeight: statusLabel morphExtent y offAxisEdgeWeight: 0.5).
+	resultsColumn := LinearLayoutMorph newColumn.
+	resultsColumn color: TSTheme background; separation: 0; padding: 6.
+	resultsColumn axisEdgeWeight: 0.
+	resultsPane := PluggableScrollPane new.
+	resultsPane color: TSTheme background.
+	resultsPane scroller: resultsColumn.
+	self layoutMorph
+		addMorph: buttons fixedHeight: self defaultButtonPaneHeight + 4;
+		addMorph: codePane proportionalHeight: 0.3;
+		addAdjusterAndMorph: resultsPane proportionalHeight: 0.7.
+	model when: #itemsChanged send: #refreshResults to: self.
+	model when: #statusChanged send: #refreshStatus to: self.
+	self morphExtent: 1000 @ 900.
+	self refreshResults! !
+
+!TSWorkbenchWindow methodsFor: 'accessing' stamp: ' 26/Nov/2026, 11:48:14 pm (UTC)'!
+resultRows
+	"In display order, top first. submorphs runs front to back, the reverse of the order rows were added."
+	^ (resultsColumn submorphs select: [ :each | each isKindOf: TSResultRowMorph ]) reversed! !
+
+!TSWorkbenchWindow methodsFor: 'actions' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
+check
+	model check! !
+
+!TSWorkbenchWindow methodsFor: 'actions' stamp: ' 26/Nov/2026, 11:49:11 pm (UTC)'!
+openExamplesMenu
+	"Pop up at the hand of the world this window is in, which also works when called from a script."
+	| menu |
+	menu := MenuMorph new.
+	menu addTitle: 'Examples'.
+	model exampleFiles do: [ :each |
+		menu add: each name target: model action: #loadExample: argument: each ].
+	menu popUpInWorld: (self world ifNil: [ UISupervisor ui ])! !
+
+!TSWorkbenchWindow methodsFor: 'updating' stamp: ' 26/Nov/2026, 11:47:24 pm (UTC)'!
+fitResultsColumn
+	"At least as wide as the pane, so row dividers run across it; as tall as its rows, so it scrolls. A little narrower than the pane so no horizontal scrollbar appears for nothing."
+	resultsColumn morphExtent: (resultsColumn minimumExtent x max: resultsPane viewableWidth - 6) @ resultsColumn minimumExtent y.
+	resultsPane setScrollDeltas! !
+
+!TSWorkbenchWindow methodsFor: 'updating' stamp: ' 26/Nov/2026, 11:46:34 pm (UTC)'!
+refreshResults
+	"One full-width row per item, in source order."
+	resultsColumn removeAllMorphs.
+	model items isEmpty
+		ifTrue: [ | hint |
+			hint := LabelMorph contents: 'Press Check to see the shapes of your code.' font: TSTheme codeFont emphasis: 0.
+			hint color: TSTheme ink.
+			hint layoutSpec: (LayoutSpec keepMorphExtent offAxisEdgeWeight: 0).
+			resultsColumn addMorph: hint ]
+		ifFalse: [
+			model items do: [ :each | | row |
+				row := TSResultRowMorph item: each.
+				row layoutSpec: (LayoutSpec proportionalWidth: 1 fixedHeight: row minimumExtent y offAxisEdgeWeight: 0).
+				resultsColumn addMorph: row ] ].
+	self fitResultsColumn! !
+
+!TSWorkbenchWindow methodsFor: 'updating' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
+refreshStatus
+	statusLabel contents: model status! !
+
+!TSWorkbenchWindow methodsFor: 'drawing' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
+windowColor
+	"Pumpkin."
+	^ TSTheme hex: 'F28C28'! !
+
+!TSWorkbenchWindow methodsFor: 'open/close' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
+delete
+	model ifNotNil: [ model removeActionsWithReceiver: self ].
+	super delete! !
+
+!TSWorkbenchWindow methodsFor: 'geometry' stamp: ' 26/Nov/2026, 11:47:24 pm (UTC)'!
+extentChanged: oldExtent
+	"Keep the results column as wide as the pane when the window is resized."
+	super extentChanged: oldExtent.
+	resultsColumn ifNotNil: [ self fitResultsColumn ]! !
 
 !TSShapeMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 setType: aType context: aContext
@@ -1744,6 +2022,74 @@ testWholeTourDraws
 	self assert: (items count: [ :each | each isValue ]) > 15.
 	items do: [ :each |
 		each isValue ifTrue: [ self assertTreeDrawsCleanly: (TSShapeFactory diagramFor: each type) ] ]! !
+
+!TSWorkbenchTest methodsFor: 'running' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
+tearDown
+	window ifNotNil: [ window delete ]! !
+
+!TSWorkbenchTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
+openWith: ocamlSource
+	| model |
+	model := TSWorkbench new.
+	model contents: ocamlSource.
+	window := TSWorkbenchWindow open: model label: 'test'.
+	^ model! !
+
+!TSWorkbenchTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
+testBackgroundCheckReturnsAtOnce
+	"check must not wait for OCaml: the UI keeps running while the helper works."
+	| model |
+	model := TSWorkbench new.
+	model contents: 'let a = 1;;'.
+	model check.
+	self assert: model isChecking.
+	self assert: model status equals: 'Asking OCaml...'! !
+
+!TSWorkbenchTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
+testBrokenDiagramBecomesACrate
+	"A type the factory cannot handle must not stop the row, or the others."
+	| row broken |
+	broken := TSValueItem new setName: 'weird' printed: 'weird' type: Object new.
+	row := TSResultRowMorph item: broken.
+	self assert: (row submorphs anySatisfy: [ :each | (each isKindOf: TSCrateMorph) and: [ each label beginsWith: 'could not draw' ] ])! !
+
+!TSWorkbenchTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
+testCheckShowsOneRowPerItemInOrder
+	| model |
+	model := self openWith: 'let a = 1;;
+type t = A | B;;
+let bad = 1 + "2";;'.
+	model checkNow.
+	self assert: (window resultRows collect: [ :each | each item class ]) asArray equals: { TSValueItem. TSTypeItem. TSErrorItem }.
+	self assert: model status equals: '1 value, 1 type, 1 error'! !
+
+!TSWorkbenchTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
+testEmptyResultsShowAHint
+	self openWith: 'let a = 1;;'.
+	self assert: window resultRows isEmpty! !
+
+!TSWorkbenchTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
+testExamplesLoadAndDraw
+	| model |
+	model := self openWith: ''.
+	self assert: (model exampleFiles collect: [ :each | each name ]) asArray equals: #('bugs-caught.ml' 'duck-typing.ml' 'tour.ml').
+	model exampleFiles do: [ :each |
+		model contents: each fileContents.
+		model checkNow.
+		self assert: window resultRows size equals: model items size.
+		self assert: (model items anySatisfy: [ :i | i isError ]) ]! !
+
+!TSWorkbenchTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
+testSummaryWording
+	| model |
+	model := TSWorkbench new.
+	model contents: 'let a = 1;;
+let b = 2;;'.
+	model checkNow.
+	self assert: model summary equals: '2 values'.
+	model contents: '(* nothing *)'.
+	model checkNow.
+	self assert: model summary equals: 'Nothing to show.'! !
 
 !TSBridge methodsFor: 'initialization' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
 initialize

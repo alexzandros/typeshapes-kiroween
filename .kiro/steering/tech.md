@@ -50,3 +50,10 @@ inclusion: always
   same name, or the class definition fails with a clashing-variable error.
 - The helper must write nothing but JSON to stdout. Warnings are disabled in
   `oshapes.ml`, and the bridge sends stderr to its own file.
+- `MenuMorph popUpInWorld` needs the running world, which is nil in code run
+  through MCP. Use `popUpInWorld: (self world ifNil: [ UISupervisor ui ])`.
+- New windows are repositioned after `openInWorld`; set `morphPosition:` in a
+  later evaluation if a screenshot needs a fixed layout.
+- Do not wait with `Delay` inside a test for work handed to
+  `UISupervisor whenUIinSafeState:`; tests run in the UI process and would
+  block it. Use the synchronous path (`TSWorkbench>>checkNow`) in tests.

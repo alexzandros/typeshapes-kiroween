@@ -46,11 +46,12 @@
         (helper adds `got`/`expected` types to type-clash errors)
   - _Requirements: 7, 9.1_
 
-- [ ] 8. Workbench
-  - [ ] 8.1 `TSWorkbench` window: code pane, Check, results pane
-  - [ ] 8.2 `TSResultRowMorph` with name, printed type, diagram, per-row isolation
-  - [ ] 8.3 Background checking and safe UI update
-  - [ ] 8.4 Examples menu from `ocaml/examples/`
+- [x] 8. Workbench
+  - [x] 8.1 `TSWorkbench` window: code pane, Check, results pane
+  - [x] 8.2 `TSResultRowMorph` with name, printed type, diagram, per-row isolation
+  - [x] 8.3 Background checking and safe UI update
+  - [x] 8.4 Examples menu from `ocaml/examples/` (tour, duck-typing, bugs-caught)
+  - [x] 8.5 `TSWorkbenchTest`
   - _Requirements: 1.1, 1.4, 2, 10.2, 11.1_
 
 - [ ] 9. Legend

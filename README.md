@@ -12,7 +12,9 @@ Smalltalk stitched to a static ML type checker through a subprocess and JSON.
 
 ## Status
 
-The OCaml helper is done and tested. The Cuis package is in progress.
+Working: the OCaml helper, and the Cuis workbench that draws values, type
+definitions and type errors. In progress: the legend, final tests and demo
+polish (see `.kiro/specs/ocaml-type-shapes/tasks.md`).
 
 ## Build the OCaml helper
 
@@ -31,8 +33,21 @@ echo 'let compose f g x = f (g x);;' | ocaml/_build/oshapes
 
 ## Load into Cuis
 
-Requires Cuis 7.9 with OSProcess. Instructions will follow once
-`cuis/TypeShapes.pck.st` exists.
+Requires Cuis 7.9 with OSProcess on Linux or macOS. In a Workspace, with the
+path changed to where you cloned this repository:
+
+```smalltalk
+Feature require: 'OSProcess'.
+CodePackageFile installPackage: '/path/to/kiroween_2026/cuis/TypeShapes.pck.st' asFileEntry.
+TSWorkbench open.
+```
+
+Press **Check** to see the shapes of the code in the top pane, or pick a file
+from **Examples**. The package finds the helper at
+`<repository>/ocaml/_build/oshapes` from where it was loaded; if it cannot,
+set it with `TSBridge repositoryRoot: '/path/to/kiroween_2026'`.
+
+Run the Cuis tests from the SUnit Test Runner, category `TypeShapes-Tests`.
 
 ## Licence
 

@@ -41,10 +41,11 @@ in reading order, so they match OCaml's printed type.
   not JSON, wrong `version`.
 - Paths are wrapped in single quotes with embedded `'` escaped (Req 1.5).
 
-`TSWorkbench` calls the Bridge in a background process
-(`[ ... ] forkAt: Processor userBackgroundPriority`) and installs the result
-rows with `UISupervisor whenUIinSafeState:`, so Morphic keeps running
-(Req 1.4).
+`TSWorkbench` (a `TextModel` holding the code) calls the Bridge in a
+background process (`[ ... ] forkAt: Processor userBackgroundPriority`) and
+hands the result to the UI process with `UISupervisor whenUIinSafeState:`, so
+Morphic keeps running (Req 1.4). It announces `#itemsChanged` and
+`#statusChanged`; `TSWorkbenchWindow` listens and rebuilds its rows.
 
 ## Model (`TypeShapes-Model`)
 
@@ -102,12 +103,13 @@ per morph by Morphic.
 
 ## UI (`TypeShapes-UI`)
 
-`TSWorkbench` is a `SystemWindow` with:
+`TSWorkbenchWindow` is a `SystemWindow` on a `TSWorkbench` model, with:
 - a code pane (`TextModelMorph`) prefilled with a short example,
 - buttons: Check, Examples (menu built from `ocaml/examples/*.ml`, Req 11.1),
-  Legend,
 - a scrolling results pane: one `TSResultRowMorph` per item with name,
-  printed type (monospaced), and diagram (Req 2).
+  printed type (monospaced), and diagram, left-aligned (Req 2).
+
+Open it with `TSWorkbench open`.
 
 `TSLegendMorph` lays out one labelled sample per design-language term
 (Req 11.2).
