@@ -16,11 +16,11 @@
   - [x] 3.4 `TSModelTest`
   - _Requirements: 6.2, 6.3, 10.1_
 
-- [ ] 4. Bridge
-  - [ ] 4.1 `TSBridge` with repository root, helper path, shell quoting
-  - [ ] 4.2 `itemsFor:` via temp files, `timeout 10`, Json parsing, cleanup
-  - [ ] 4.3 Error items for missing helper, timeout, bad JSON, wrong version
-  - [ ] 4.4 `TSBridgeTest`
+- [x] 4. Bridge
+  - [x] 4.1 `TSBridge` with repository root, helper path, shell quoting
+  - [x] 4.2 `itemsFor:` via temp files, `timeout 10`, Json parsing, cleanup
+  - [x] 4.3 Error items for missing helper, timeout, bad JSON, wrong version
+  - [x] 4.4 `TSBridgeTest`
   - _Requirements: 1.1, 1.2, 1.3, 1.5_
 
 - [ ] 5. Shape morphs, part 1

@@ -1,4 +1,4 @@
-'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 5:24:24 pm'!
+'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 5:26:46 pm'!
 'Description TypeShapes draws OCaml''s inferred types as shapes. It runs the oshapes helper (ocaml/ in the repository) through OSProcess and reads its JSON.'!
 !provides: 'TypeShapes' '0.0.0'!
 !requires: 'OSProcess' '0.0.0' '*.*.*'!
@@ -9,6 +9,16 @@ SystemOrganization addCategory: #'TypeShapes-UI'!
 SystemOrganization addCategory: #'TypeShapes-Tests'!
 
 
+!classDefinition: #TSBridgeTest category: #'TypeShapes-Tests'!
+TestCase subclass: #TSBridgeTest
+	instanceVariableNames: 'scratch'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Tests'!
+!classDefinition: 'TSBridgeTest class' category: #'TypeShapes-Tests'!
+TSBridgeTest class
+	instanceVariableNames: ''!
+
 !classDefinition: #TSModelTest category: #'TypeShapes-Tests'!
 TestCase subclass: #TSModelTest
 	instanceVariableNames: ''
@@ -17,6 +27,16 @@ TestCase subclass: #TSModelTest
 	category: 'TypeShapes-Tests'!
 !classDefinition: 'TSModelTest class' category: #'TypeShapes-Tests'!
 TSModelTest class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSBridge category: #'TypeShapes-Bridge'!
+Object subclass: #TSBridge
+	instanceVariableNames: 'helperPath timeoutSeconds'
+	classVariableNames: 'RepositoryRoot'
+	poolDictionaries: ''
+	category: 'TypeShapes-Bridge'!
+!classDefinition: 'TSBridge class' category: #'TypeShapes-Bridge'!
+TSBridge class
 	instanceVariableNames: ''!
 
 !classDefinition: #TSField category: #'TypeShapes-Model'!
@@ -149,6 +169,109 @@ Object subclass: #TSVariantCase
 TSVariantCase class
 	instanceVariableNames: ''!
 
+
+!TSBridgeTest methodsFor: 'running' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+setUp
+	"A scratch folder whose name needs shell quoting."
+	scratch := '/tmp/typeshapes test it''s ', (Random new nextInteger: 1000000000) printString.
+	OSProcess waitForCommand: 'mkdir -p ', (TSBridge shellQuote: scratch)! !
+
+!TSBridgeTest methodsFor: 'running' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+tearDown
+	OSProcess waitForCommand: 'rm -rf ', (TSBridge shellQuote: scratch)! !
+
+!TSBridgeTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+fakeHelper: shellBody
+	"Answer the path of an executable script that runs shellBody."
+	| path |
+	path := scratch, '/fake-helper'.
+	path asFileEntry fileContents: '#!!/bin/sh
+', shellBody, '
+'.
+	OSProcess waitForCommand: 'chmod +x ', (TSBridge shellQuote: path).
+	^ path! !
+
+!TSBridgeTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+tempFileCount
+	^ ('/tmp' asDirectoryEntry files select: [ :each | each name beginsWith: 'typeshapes-' ]) size! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+testErrorsDoNotStopChecking
+	| items |
+	items := TSBridge new itemsFor: 'let bad = 1 + "2";;
+let ok = 2;;'.
+	self assert: items size equals: 2.
+	self assert: items first isError.
+	self assert: (items first message includesSubString: 'string').
+	self assert: items last isValue! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+testHelperReadsSourceThroughQuotedPaths
+	"The fake helper echoes valid JSON built from stdin, proving the input file reached it through a path with spaces and a quote."
+	| items |
+	items := TSBridge new
+		helperPath: (self fakeHelper: 'read line; echo "{\"version\":1,\"items\":[{\"kind\":\"error\",\"message\":\"$line\"}]}"');
+		itemsFor: 'hello from cuis'.
+	self assert: items first message equals: 'hello from cuis'! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+testMissingHelper
+	| items |
+	items := TSBridge new helperPath: scratch, '/nothing-here'; itemsFor: 'let x = 1;;'.
+	self assert: items size equals: 1.
+	self assert: items first isError.
+	self assert: (items first message includesSubString: 'not found').
+	self assert: (items first message includesSubString: 'make -C')! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+testOutputThatIsNotJson
+	| items |
+	items := TSBridge new
+		helperPath: (self fakeHelper: 'echo Segmentation fault; exit 139');
+		itemsFor: 'let x = 1;;'.
+	self assert: items first isError.
+	self assert: (items first message includesSubString: 'did not answer JSON').
+	self assert: (items first message includesSubString: 'Segmentation fault')! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+testRealHelperInfersTypes
+	| items |
+	items := TSBridge new itemsFor: 'let compose f g x = f (g x);;'.
+	self assert: items size equals: 1.
+	self assert: items first isValue.
+	self assert: items first printed equals: '(''a -> ''b) -> (''c -> ''a) -> ''c -> ''b'.
+	self assert: items first type arguments size equals: 3! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+testShellQuote
+	self assert: (TSBridge shellQuote: 'plain') equals: '''plain'''.
+	self assert: (TSBridge shellQuote: 'it''s') equals: '''it''\''''s'''! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+testTempFilesAreRemoved
+	| before |
+	before := self tempFileCount.
+	TSBridge new itemsFor: 'let x = 1;;'.
+	self assert: self tempFileCount equals: before! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+testTimeout
+	| items |
+	items := TSBridge new
+		helperPath: (self fakeHelper: 'sleep 5');
+		timeoutSeconds: 1;
+		itemsFor: 'let x = 1;;'.
+	self assert: items size equals: 1.
+	self assert: (items first message includesSubString: 'longer than 1 seconds')! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
+testWrongVersion
+	| items |
+	items := TSBridge new
+		helperPath: (self fakeHelper: 'echo ''{"version":99,"items":[]}''');
+		itemsFor: 'let x = 1;;'.
+	self assert: items first isError.
+	self assert: (items first message includesSubString: 'version 99')! !
 
 !TSModelTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
 item: aJsonString
@@ -295,6 +418,99 @@ testVar
 !TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
 testVariablesInReadingOrder
 	self assert: (self type: self mapJson) variables asArray equals: #('a' 'b')! !
+
+!TSBridge methodsFor: 'initialization' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+initialize
+	super initialize.
+	timeoutSeconds := 10! !
+
+!TSBridge methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+helperPath
+	^ helperPath ifNil: [ self class repositoryRoot, '/ocaml/_build/oshapes' ]! !
+
+!TSBridge methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+helperPath: aPathString
+	helperPath := aPathString! !
+
+!TSBridge methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+timeoutSeconds
+	^ timeoutSeconds! !
+
+!TSBridge methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+timeoutSeconds: anInteger
+	timeoutSeconds := anInteger! !
+
+!TSBridge methodsFor: 'checking' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+itemsFor: ocamlSource
+	"Type-check ocamlSource with the helper and answer its items. Failures answer a single error item instead of raising."
+	| base inFile outFile command process text |
+	self helperPath asFileEntry exists ifFalse: [
+		^ Array with: (TSErrorItem message:
+			'The OCaml helper was not found at ', self helperPath,
+			'. Build it with: make -C ', (self class shellQuote: self class repositoryRoot, '/ocaml')) ].
+	base := '/tmp/typeshapes-', Time millisecondClockValue printString, '-', (Random new nextInteger: 1000000000) printString.
+	inFile := base, '.ml'.
+	outFile := base, '.json'.
+	[
+		inFile asFileEntry fileContents: ocamlSource.
+		command := 'timeout ', timeoutSeconds printString, ' ',
+			(self class shellQuote: self helperPath),
+			' < ', (self class shellQuote: inFile),
+			' > ', (self class shellQuote: outFile), ' 2>&1'.
+		process := OSProcess waitForCommand: command.
+		text := outFile asFileEntry exists
+			ifTrue: [ outFile asFileEntry fileContents ]
+			ifFalse: [ '' ] ]
+		ensure: [
+			{ inFile. outFile } do: [ :each |
+				each asFileEntry exists ifTrue: [ each asFileEntry delete ] ] ].
+	process exitCode = 124 ifTrue: [
+		^ Array with: (TSErrorItem message:
+			'The OCaml helper took longer than ', timeoutSeconds printString, ' seconds and was stopped.') ].
+	^ self itemsFromJsonText: text exitCode: process exitCode! !
+
+!TSBridge methodsFor: 'checking' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+itemsFromJsonText: aString exitCode: anInteger
+	"Answer the items in the helper's JSON output, or a single error item explaining what went wrong."
+	| doc |
+	doc := [ Json readFrom: aString readStream ]
+		on: Error
+		do: [ :e | nil ].
+	(doc isKindOf: Dictionary) ifFalse: [
+		^ Array with: (TSErrorItem message:
+			'The OCaml helper did not answer JSON (exit code ', anInteger printString, '): ', aString) ].
+	(doc at: 'version' ifAbsent: [ nil ]) = self class helperVersion ifFalse: [
+		^ Array with: (TSErrorItem message:
+			'The OCaml helper speaks JSON version ', (doc at: 'version' ifAbsent: [ nil ]) printString,
+			' but this image expects ', self class helperVersion printString, '. Rebuild it with make -C ocaml.') ].
+	^ (doc at: 'items' ifAbsent: [ #() ]) collect: [ :each | TSItem fromJson: each ]! !
+
+!TSBridge class methodsFor: 'configuration' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+guessRepositoryRoot
+	| package file |
+	package := CodePackage named: 'TypeShapes' createIfAbsent: false registerIfNew: false.
+	file := package ifNotNil: [ package fullFileName ].
+	file ifNil: [ ^ '.' ].
+	^ file asFileEntry parent parent pathName! !
+
+!TSBridge class methodsFor: 'configuration' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+helperVersion
+	"The JSON version oshapes.ml prints. Keep in sync with its version constant."
+	^ 1! !
+
+!TSBridge class methodsFor: 'configuration' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+repositoryRoot
+	"Answer the folder of the TypeShapes repository. Unless set, it is found from where the package file lives: <root>/cuis/TypeShapes.pck.st."
+	^ RepositoryRoot ifNil: [ self guessRepositoryRoot ]! !
+
+!TSBridge class methodsFor: 'configuration' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+repositoryRoot: aPathString
+	RepositoryRoot := aPathString! !
+
+!TSBridge class methodsFor: 'shell' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+shellQuote: aString
+	"Answer aString as one single-quoted shell word, with embedded quotes escaped."
+	^ '''', (aString copyReplaceAll: '''' with: '''\'''''), ''''! !
 
 !TSField methodsFor: 'private' stamp: ' 26/Nov/2026, 10:22:42 pm (UTC)'!
 setName: aString type: aType isMutable: aBoolean
