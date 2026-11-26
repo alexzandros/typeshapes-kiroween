@@ -1,4 +1,4 @@
-'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 5:26:46 pm'!
+'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 5:31:21 pm'!
 'Description TypeShapes draws OCaml''s inferred types as shapes. It runs the oshapes helper (ocaml/ in the repository) through OSProcess and reads its JSON.'!
 !provides: 'TypeShapes' '0.0.0'!
 !requires: 'OSProcess' '0.0.0' '*.*.*'!
@@ -8,6 +8,46 @@ SystemOrganization addCategory: #'TypeShapes-Morphs'!
 SystemOrganization addCategory: #'TypeShapes-UI'!
 SystemOrganization addCategory: #'TypeShapes-Tests'!
 
+
+!classDefinition: #TSShapeMorph category: #'TypeShapes-Morphs'!
+BoxMorph subclass: #TSShapeMorph
+	instanceVariableNames: 'type context'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSShapeMorph class' category: #'TypeShapes-Morphs'!
+TSShapeMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSAtomMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSAtomMorph
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSAtomMorph class' category: #'TypeShapes-Morphs'!
+TSAtomMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSCrateMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSCrateMorph
+	instanceVariableNames: 'label'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSCrateMorph class' category: #'TypeShapes-Morphs'!
+TSCrateMorph class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSGhostMorph category: #'TypeShapes-Morphs'!
+TSShapeMorph subclass: #TSGhostMorph
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSGhostMorph class' category: #'TypeShapes-Morphs'!
+TSGhostMorph class
+	instanceVariableNames: ''!
 
 !classDefinition: #TSBridgeTest category: #'TypeShapes-Tests'!
 TestCase subclass: #TSBridgeTest
@@ -27,6 +67,16 @@ TestCase subclass: #TSModelTest
 	category: 'TypeShapes-Tests'!
 !classDefinition: 'TSModelTest class' category: #'TypeShapes-Tests'!
 TSModelTest class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSMorphTest category: #'TypeShapes-Tests'!
+TestCase subclass: #TSMorphTest
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Tests'!
+!classDefinition: 'TSMorphTest class' category: #'TypeShapes-Tests'!
+TSMorphTest class
 	instanceVariableNames: ''!
 
 !classDefinition: #TSBridge category: #'TypeShapes-Bridge'!
@@ -169,6 +219,257 @@ Object subclass: #TSVariantCase
 TSVariantCase class
 	instanceVariableNames: ''!
 
+!classDefinition: #TSShapeContext category: #'TypeShapes-Morphs'!
+Object subclass: #TSShapeContext
+	instanceVariableNames: 'ghostColors recursiveName'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSShapeContext class' category: #'TypeShapes-Morphs'!
+TSShapeContext class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSShapeFactory category: #'TypeShapes-Morphs'!
+Object subclass: #TSShapeFactory
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSShapeFactory class' category: #'TypeShapes-Morphs'!
+TSShapeFactory class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSTheme category: #'TypeShapes-Morphs'!
+Object subclass: #TSTheme
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-Morphs'!
+!classDefinition: 'TSTheme class' category: #'TypeShapes-Morphs'!
+TSTheme class
+	instanceVariableNames: ''!
+
+
+!TSShapeMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+setType: aType context: aContext
+	type := aType.
+	context := aContext.
+	self layoutShape! !
+
+!TSShapeMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+type
+	^ type! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+drawCentered: aString on: aCanvas font: aFont color: aColor in: aRectangle
+	| w |
+	w := aFont widthOfString: aString.
+	aCanvas
+		drawString: aString
+		at: (aRectangle center x - (w / 2)) @ (aRectangle center y - (aFont lineSpacing / 2))
+		font: aFont
+		color: aColor! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+drawDetailsOn: aCanvas
+	"Letters, eyes, planks: anything drawn on top of the outline."! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+drawOn: aCanvas
+	aCanvas
+		strokeWidth: self strokeWidth
+		color: self strokeColor
+		fillColor: self fillColor
+		do: [ self silhouetteOn: aCanvas in: self shapeRect ].
+	self drawDetailsOn: aCanvas! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+fillColor
+	^ Color gray! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+requiresVectorCanvas
+	"Shapes are paths; only the vector canvas can draw them."
+	^ true! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+shapeRect
+	"The rectangle the outline is drawn in, inset so the stroke stays inside the morph."
+	^ (0 @ 0 extent: self morphExtent) insetBy: self strokeWidth! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+silhouetteOn: aCanvas in: aRectangle
+	"Add this shape's outline to the current path, without stroking it. Sockets reuse this to cut a hole of the same shape."
+	aCanvas roundRectangleMinX: aRectangle left maxX: aRectangle right minY: aRectangle top maxY: aRectangle bottom rx: 4 ry: 4! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+strokeColor
+	^ self fillColor darker darker! !
+
+!TSShapeMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+strokeWidth
+	^ 2! !
+
+!TSShapeMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+layoutShape
+	"Size the morph to fit its shape. Subclasses with parts place them here."
+	self morphExtent: self naturalExtent! !
+
+!TSShapeMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+naturalExtent
+	^ 30 @ 30! !
+
+!TSShapeMorph class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+type: aType context: aContext
+	^ self new setType: aType context: aContext! !
+
+!TSAtomMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+atomName
+	^ type baseName! !
+
+!TSAtomMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+naturalExtent
+	| n |
+	n := self atomName.
+	n = 'int' ifTrue: [ ^ 26 @ 26 ].
+	n = 'float' ifTrue: [ ^ 28 @ 28 ].
+	n = 'string' ifTrue: [ ^ 48 @ 20 ].
+	n = 'bool' ifTrue: [ ^ 30 @ 27 ].
+	n = 'char' ifTrue: [ ^ 26 @ 30 ].
+	^ 20 @ 20! !
+
+!TSAtomMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+fillColor
+	"unit is a hollow ring: nothing inside."
+	self isUnit ifTrue: [ ^ Color transparent ].
+	^ TSTheme atomColorFor: self atomName! !
+
+!TSAtomMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+isUnit
+	^ self atomName = 'unit'! !
+
+!TSAtomMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+silhouetteOn: aCanvas in: r
+	"Each atom has its own outline, so they stay apart in greyscale."
+	| n cx cy |
+	n := self atomName.
+	cx := r left + (r width / 2).
+	cy := r top + (r height / 2).
+	n = 'int' ifTrue: [
+		^ aCanvas roundRectangleMinX: r left maxX: r right minY: r top maxY: r bottom rx: 3 ry: 3 ].
+	n = 'string' ifTrue: [
+		^ aCanvas roundRectangleMinX: r left maxX: r right minY: r top maxY: r bottom rx: r height / 2 ry: r height / 2 ].
+	n = 'bool' ifTrue: [
+		aCanvas moveTo: cx @ r top; lineTo: r right @ r bottom; lineTo: r left @ r bottom; closePath.
+		^ self ].
+	n = 'char' ifTrue: [
+		aCanvas moveTo: cx @ r top; lineTo: r right @ cy; lineTo: cx @ r bottom; lineTo: r left @ cy; closePath.
+		^ self ].
+	aCanvas circleCenter: cx @ cy radius: (r width min: r height) / 2! !
+
+!TSAtomMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+strokeColor
+	self isUnit ifTrue: [ ^ TSTheme atomColorFor: 'unit' ].
+	^ super strokeColor! !
+
+!TSAtomMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+strokeWidth
+	^ self isUnit ifTrue: [ 3 ] ifFalse: [ 2 ]! !
+
+!TSCrateMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+setLabel: aString
+	label := aString! !
+
+!TSCrateMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+label
+	"Unsupported types show OCaml's printed type."
+	label ifNotNil: [ ^ label ].
+	type ifNil: [ ^ '?' ].
+	^ type isUnsupported ifTrue: [ type printed ] ifFalse: [ type printString ]! !
+
+!TSCrateMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+naturalExtent
+	| font |
+	font := TSTheme codeFont.
+	^ ((font widthOfString: self label) + 24) ceiling @ (font lineSpacing + 18) ceiling! !
+
+!TSCrateMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+drawDetailsOn: aCanvas
+	"Two planks across the crate, and the label between them."
+	| r plank |
+	r := self shapeRect.
+	plank := self fillColor darker.
+	aCanvas line: (r left + 2) @ (r top + 5) to: (r right - 2) @ (r top + 5) width: 2 color: plank.
+	aCanvas line: (r left + 2) @ (r bottom - 5) to: (r right - 2) @ (r bottom - 5) width: 2 color: plank.
+	self drawCentered: self label on: aCanvas font: TSTheme codeFont color: TSTheme ink in: r! !
+
+!TSCrateMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+fillColor
+	^ TSTheme crateColor! !
+
+!TSCrateMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+silhouetteOn: aCanvas in: r
+	aCanvas roundRectangleMinX: r left maxX: r right minY: r top maxY: r bottom rx: 2 ry: 2! !
+
+!TSCrateMorph class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+label: aString context: aContext
+	"A crate for something that has no type of its own here, such as a name."
+	^ self new setLabel: aString; setType: nil context: aContext; yourself! !
+
+!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+drawDetailsOn: aCanvas
+	"Two eyes, and the ghost's letter on its body."
+	| r eyeY font |
+	r := self shapeRect.
+	eyeY := r top + (r width * 0.42).
+	aCanvas strokeWidth: 0.5 color: TSTheme darkInk fillColor: TSTheme darkInk do: [
+		aCanvas ellipseCenter: (r left + (r width * 0.33)) @ eyeY radius: 2 @ 3.
+		aCanvas ellipseCenter: (r left + (r width * 0.67)) @ eyeY radius: 2 @ 3 ].
+	font := TSTheme labelFont.
+	self
+		drawCentered: type name
+		on: aCanvas
+		font: font
+		color: TSTheme darkInk
+		in: (r left @ (eyeY + 3) corner: r right @ (r bottom - 4))! !
+
+!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+fillColor
+	"See-through: a ghost can take any shape."
+	^ self ghostColor alpha: 0.8! !
+
+!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+ghostColor
+	^ context
+		ifNil: [ TSTheme ghostPalette first ]
+		ifNotNil: [ context ghostColorFor: type name ]! !
+
+!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+silhouetteOn: aCanvas in: r
+	"A round head, straight sides and a wavy hem of three bumps."
+	| l t w h rad k bumps step |
+	l := r left. t := r top. w := r width. h := r height.
+	rad := w / 2.
+	k := rad * 0.5523.
+	bumps := 3.
+	step := w / bumps.
+	aCanvas moveTo: l @ (t + rad).
+	aCanvas cubicBezierTo: (l + rad) @ t control1: l @ (t + rad - k) control2: (l + rad - k) @ t.
+	aCanvas cubicBezierTo: (l + w) @ (t + rad) control1: (l + rad + k) @ t control2: (l + w) @ (t + rad - k).
+	aCanvas lineTo: (l + w) @ (t + h).
+	1 to: bumps do: [ :i |
+		aCanvas
+			quadraticBezierTo: (l + w - (i * step)) @ (t + h)
+			control: (l + w - ((i - 0.5) * step)) @ (t + h - 8) ].
+	aCanvas closePath! !
+
+!TSGhostMorph methodsFor: 'drawing' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+strokeColor
+	^ Color white alpha: 0.9! !
+
+!TSGhostMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+naturalExtent
+	^ 30 @ 36! !
 
 !TSBridgeTest methodsFor: 'running' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
 setUp
@@ -418,6 +719,67 @@ testVar
 !TSModelTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
 testVariablesInReadingOrder
 	self assert: (self type: self mapJson) variables asArray equals: #('a' 'b')! !
+
+!TSMorphTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
+assertDrawsCleanly: aMorph
+	"Draw offscreen on a vector canvas; a drawing error would mark the morph as failing."
+	| form canvas |
+	form := Form extent: aMorph morphExtent + 4 depth: 32.
+	canvas := VectorCanvas onForm: form.
+	canvas fullDraw: aMorph.
+	self deny: aMorph isKnownFailing! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
+testAtomsDraw
+	TSConstructor atomNames do: [ :each | | m |
+		m := TSShapeFactory diagramFor: (TSConstructor name: each args: #()).
+		self assert: (m isKindOf: TSAtomMorph).
+		self assertDrawsCleanly: m ]! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
+testAtomsHaveDistinctOutlines
+	"Greyscale readers tell atoms apart by size and outline, so no two atoms share an extent."
+	| extents |
+	extents := TSConstructor atomNames collect: [ :each |
+		(TSShapeFactory diagramFor: (TSConstructor name: each args: #())) morphExtent ].
+	self assert: extents asSet size equals: extents size! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
+testGhostColoursFollowReadingOrder
+	"In ('b -> 'a) the first ghost read gets the first palette colour, whatever its letter."
+	| t ctx |
+	t := TSArrow label: '' arg: (TSVar name: 'b') res: (TSVar name: 'a').
+	ctx := TSShapeContext forType: t.
+	self assert: (ctx ghostColorFor: 'b') equals: TSTheme ghostPalette first! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
+testGhostDraws
+	| m |
+	m := TSShapeFactory diagramFor: (TSVar name: 'a').
+	self assert: (m isKindOf: TSGhostMorph).
+	self assertDrawsCleanly: m! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
+testSameGhostSameColour
+	| ctx a1 b a2 |
+	ctx := TSShapeContext new.
+	a1 := TSShapeFactory morphFor: (TSVar name: 'a') in: ctx.
+	b := TSShapeFactory morphFor: (TSVar name: 'b') in: ctx.
+	a2 := TSShapeFactory morphFor: (TSVar name: 'a') in: ctx.
+	self assert: a1 ghostColor equals: a2 ghostColor.
+	self deny: a1 ghostColor = b ghostColor! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
+testShapesUseVectorCanvas
+	self assert: (TSShapeFactory diagramFor: (TSVar name: 'a')) requiresVectorCanvas! !
+
+!TSMorphTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:30:51 pm (UTC)'!
+testUnsupportedBecomesCrateWithPrintedType
+	| m |
+	m := TSShapeFactory diagramFor: (TSUnsupported printed: '[> `Red ]').
+	self assert: (m isKindOf: TSCrateMorph).
+	self assert: m label equals: '[> `Red ]'.
+	self assertDrawsCleanly: m! !
 
 !TSBridge methodsFor: 'initialization' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
 initialize
@@ -968,3 +1330,104 @@ fromJson: aDictionary
 		setName: (aDictionary at: 'name')
 		args: ((aDictionary at: 'args' ifAbsent: [ #() ]) collect: [ :each | TSType fromJson: each ])
 		fields: ((aDictionary at: 'record' ifAbsent: [ nil ]) ifNotNil: [ :list | list collect: [ :each | TSField fromJson: each ] ])! !
+
+!TSShapeContext methodsFor: 'initialization' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+initialize
+	super initialize.
+	ghostColors := OrderedDictionary new! !
+
+!TSShapeContext methodsFor: 'ghosts' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+ghostColorFor: aName
+	"Same name, same colour, within this diagram."
+	^ ghostColors at: aName ifAbsentPut: [
+		| palette |
+		palette := TSTheme ghostPalette.
+		palette at: ghostColors size \\ palette size + 1 ]! !
+
+!TSShapeContext methodsFor: 'ghosts' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+registerGhosts: names
+	names do: [ :each | self ghostColorFor: each ]! !
+
+!TSShapeContext methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+recursiveName
+	"Answer the name of the type being defined, whose own references are drawn as a recursion marker."
+	^ recursiveName! !
+
+!TSShapeContext methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+recursiveName: aString
+	recursiveName := aString! !
+
+!TSShapeContext class methodsFor: 'instance creation' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+forType: aType
+	"Answer a context whose ghost colours follow aType's reading order."
+	^ self new registerGhosts: aType variables; yourself! !
+
+!TSShapeFactory class methodsFor: 'shapes' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+diagramFor: aType
+	"Answer the morph for a whole type, with ghost colours assigned in reading order."
+	^ self morphFor: aType in: (TSShapeContext forType: aType)! !
+
+!TSShapeFactory class methodsFor: 'shapes' stamp: ' 26/Nov/2026, 10:28:51 pm (UTC)'!
+morphFor: aType in: aContext
+	aType isVar ifTrue: [ ^ TSGhostMorph type: aType context: aContext ].
+	aType isAtom ifTrue: [ ^ TSAtomMorph type: aType context: aContext ].
+	^ TSCrateMorph type: aType context: aContext! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+atomColorFor: atomName
+	"Colours from docs/design-language.md."
+	atomName = 'int' ifTrue: [ ^ self hex: 'F28C28' ].
+	atomName = 'float' ifTrue: [ ^ self hex: '2BB3A3' ].
+	atomName = 'string' ifTrue: [ ^ self hex: '7BC043' ].
+	atomName = 'bool' ifTrue: [ ^ self hex: '9B5DE5' ].
+	atomName = 'char' ifTrue: [ ^ self hex: 'F5D547' ].
+	^ self hex: 'C9C5BA'! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+background
+	"Night blue."
+	^ self hex: '1B1F3B'! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+crateColor
+	^ self hex: '6B4F2A'! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+darkInk
+	"Text and details drawn on top of light shapes."
+	^ self hex: '1B1F3B'! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+ghostPalette
+	"Ghost colours, given out in reading order within one diagram. Pale so ghosts read as see-through."
+	^ #('E8F1FF' 'FFC2E2' 'C8F7A1' 'D9C8FF' 'A8F0F0' 'FFD8B0') collect: [ :each | self hex: each ]! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+hex: aString
+	"Answer the colour for a hex string like 'F28C28'."
+	^ Color
+		r: (Integer readFrom: (aString copyFrom: 1 to: 2) readStream base: 16)
+		g: (Integer readFrom: (aString copyFrom: 3 to: 4) readStream base: 16)
+		b: (Integer readFrom: (aString copyFrom: 5 to: 6) readStream base: 16)
+		range: 255! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+ink
+	"Light text on the night background."
+	^ self hex: 'EDEDED'! !
+
+!TSTheme class methodsFor: 'colours' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+sparkColor
+	^ self hex: 'FF3B30'! !
+
+!TSTheme class methodsFor: 'fonts' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+codeFont
+	"Monospaced font for OCaml text."
+	^ (FontFamily familyName: 'JetBrains Mono NL' pointSize: 11)
+		ifNil: [ FontFamily defaultFamilyAndPointSize ]! !
+
+!TSTheme class methodsFor: 'fonts' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
+labelFont
+	"Font for letters and labels drawn on shapes."
+	^ (FontFamily familyName: 'DejaVu Sans' pointSize: 11)
+		ifNil: [ FontFamily defaultFamilyAndPointSize ]! !

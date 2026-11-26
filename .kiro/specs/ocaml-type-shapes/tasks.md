@@ -23,12 +23,12 @@
   - [x] 4.4 `TSBridgeTest`
   - _Requirements: 1.1, 1.2, 1.3, 1.5_
 
-- [ ] 5. Shape morphs, part 1
-  - [ ] 5.1 `TSShapeMorph` base (vector canvas, layout, silhouette protocol)
-  - [ ] 5.2 `TSAtomMorph` for the six atoms; screenshot check
-  - [ ] 5.3 `TSGhostMorph` and ghost palette
-  - [ ] 5.4 `TSCrateMorph`
-  - [ ] 5.5 `TSShapeFactory` for atoms, ghosts, crates
+- [x] 5. Shape morphs, part 1
+  - [x] 5.1 `TSShapeMorph` base (vector canvas, layout, silhouette protocol)
+  - [x] 5.2 `TSAtomMorph` for the six atoms; screenshot check
+  - [x] 5.3 `TSGhostMorph` and ghost palette
+  - [x] 5.4 `TSCrateMorph`
+  - [x] 5.5 `TSShapeFactory` for atoms, ghosts, crates
   - _Requirements: 3, 6.1, 6.2, 10.1_
 
 - [ ] 6. Shape morphs, part 2
