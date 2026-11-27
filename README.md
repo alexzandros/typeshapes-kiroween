@@ -12,8 +12,8 @@ Smalltalk stitched to a static ML type checker through a subprocess and JSON.
 
 ## Status
 
-Working: the OCaml helper, and the Cuis workbench that draws values, type
-definitions and type errors. In progress: the legend, final tests and demo
+Working: the OCaml helper, the Cuis workbench that draws values, type
+definitions and type errors, and the legend. In progress: final tests and demo
 polish (see `.kiro/specs/ocaml-type-shapes/tasks.md`).
 
 ## Build the OCaml helper
@@ -42,8 +42,8 @@ CodePackageFile installPackage: '/path/to/kiroween_2026/cuis/TypeShapes.pck.st' 
 TSWorkbench open.
 ```
 
-Press **Check** to see the shapes of the code in the top pane, or pick a file
-from **Examples**. The package finds the helper at
+Press **Check** to see the shapes of the code in the top pane, pick a file
+from **Examples**, or open the **Legend** to see every shape explained. The package finds the helper at
 `<repository>/ocaml/_build/oshapes` from where it was loaded; if it cannot,
 set it with `TSBridge repositoryRoot: '/path/to/kiroween_2026'`.
 

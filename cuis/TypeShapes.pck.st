@@ -1,4 +1,4 @@
-'From Cuis7.9 [latest update: #8340] on 26 November 2026 at 6:49:52 pm'!
+'From Cuis7.9 [latest update: #8340] on 27 November 2026 at 4:15:18 pm'!
 'Description TypeShapes draws OCaml''s inferred types as shapes. It runs the oshapes helper (ocaml/ in the repository) through OSProcess and reads its JSON.'!
 !provides: 'TypeShapes' '0.0.0'!
 !requires: 'OSProcess' '0.0.0' '*.*.*'!
@@ -17,6 +17,16 @@ TextModel subclass: #TSWorkbench
 	category: 'TypeShapes-UI'!
 !classDefinition: 'TSWorkbench class' category: #'TypeShapes-UI'!
 TSWorkbench class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSLegendMorph category: #'TypeShapes-UI'!
+LinearLayoutMorph subclass: #TSLegendMorph
+	instanceVariableNames: ''
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'TypeShapes-UI'!
+!classDefinition: 'TSLegendMorph class' category: #'TypeShapes-UI'!
+TSLegendMorph class
 	instanceVariableNames: ''!
 
 !classDefinition: #TSResultRowMorph category: #'TypeShapes-UI'!
@@ -493,6 +503,168 @@ open
 	"TSWorkbench open"
 	^ TSWorkbenchWindow open: self new label: 'TypeShapes: OCaml types as shapes'! !
 
+!TSLegendMorph methodsFor: 'building' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+add: aMorph to: aColumn
+	aMorph layoutSpec: (LayoutSpec keepMorphExtent offAxisEdgeWeight: 0).
+	aColumn addMorph: aMorph! !
+
+!TSLegendMorph methodsFor: 'building' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+addLeft: aMorph
+	aMorph layoutSpec: (LayoutSpec keepMorphExtent offAxisEdgeWeight: 0).
+	self addMorph: aMorph! !
+
+!TSLegendMorph methodsFor: 'building' stamp: ' 27/Nov/2026, 8:36:28 pm (UTC)'!
+build
+	"One titled section per part of the design language, three entries to a row. gap: spaces items; padding: is the margin (separation: would set both)."
+	self color: TSTheme background; gap: 14; padding: 18.
+	self axisEdgeWeight: 0.
+	self class sections do: [ :section | | entries |
+		self addLeft: (self label: section key font: TSTheme ghostFont color: (TSTheme atomColorFor: 'int')).
+		entries := section value.
+		1 to: entries size by: 3 do: [ :start | | row |
+			row := LinearLayoutMorph newRow.
+			row color: Color transparent; gap: 36; padding: 0.
+			row axisEdgeWeight: 0.
+			start to: (start + 2 min: entries size) do: [ :i | row addMorph: (self entryFor: (entries at: i)) ].
+			row morphExtent: row minimumExtent.
+			self addLeft: row ] ].
+	self morphExtent: self minimumExtent! !
+
+!TSLegendMorph methodsFor: 'building' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+diagramFor: aTypeOrItem
+	(aTypeOrItem isKindOf: TSItem) ifTrue: [ ^ TSShapeFactory diagramForItem: aTypeOrItem ].
+	^ TSShapeFactory diagramFor: aTypeOrItem! !
+
+!TSLegendMorph methodsFor: 'building' stamp: ' 27/Nov/2026, 8:36:28 pm (UTC)'!
+entryFor: anEntry
+	"Term, sample shape, the OCaml it comes from, and what it means in plain words."
+	| column |
+	column := LinearLayoutMorph newColumn.
+	column color: Color transparent; gap: 5; padding: 0.
+	column axisEdgeWeight: 0.
+	column layoutSpec: (LayoutSpec keepMorphExtent offAxisEdgeWeight: 0).
+	self add: (self label: (anEntry at: 1) font: TSTheme codeFont color: TSTheme ink) to: column.
+	self add: (self diagramFor: (anEntry at: 4)) to: column.
+	self add: (self label: (anEntry at: 2) font: TSTheme smallFont color: (TSTheme hex: '6EC6FF')) to: column.
+	(self wrap: (anEntry at: 3) width: 34) do: [ :line |
+		self add: (self label: line font: TSTheme smallFont color: (TSTheme ink alpha: 0.8)) to: column ].
+	column morphExtent: column minimumExtent.
+	^ column! !
+
+!TSLegendMorph methodsFor: 'building' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+label: aString font: aFont color: aColor
+	| label |
+	label := LabelMorph contents: aString font: aFont emphasis: 0.
+	label color: aColor.
+	^ label! !
+
+!TSLegendMorph methodsFor: 'building' stamp: ' 27/Nov/2026, 7:45:17 pm (UTC)'!
+wrap: aString width: maxChars
+	"Split on spaces into lines of at most maxChars characters."
+	| lines current |
+	lines := OrderedCollection new.
+	current := ''.
+	aString substrings do: [ :word |
+		(current notEmpty and: [ current size + 1 + word size > maxChars ])
+			ifTrue: [ lines add: current. current := word ]
+			ifFalse: [ current := current isEmpty ifTrue: [ word ] ifFalse: [ current, ' ', word ] ] ].
+	current notEmpty ifTrue: [ lines add: current ].
+	^ lines! !
+
+!TSLegendMorph class methodsFor: 'samples' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+case: aName args: types
+	^ TSVariantCase new setName: aName args: types fields: nil! !
+
+!TSLegendMorph class methodsFor: 'samples' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+con: aName
+	^ TSConstructor name: aName args: #()! !
+
+!TSLegendMorph class methodsFor: 'samples' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+con: aName of: types
+	^ TSConstructor name: aName args: types! !
+
+!TSLegendMorph class methodsFor: 'samples' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+field: aName type: aType mutable: aBoolean
+	^ TSField new setName: aName type: aType isMutable: aBoolean! !
+
+!TSLegendMorph class methodsFor: 'samples' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+from: argType to: resType
+	^ TSArrow label: '' arg: argType res: resType! !
+
+!TSLegendMorph class methodsFor: 'samples' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+type: aName params: params cases: cases fields: fields
+	^ TSTypeItem new setName: aName params: params cases: cases fields: fields alias: nil! !
+
+!TSLegendMorph class methodsFor: 'samples' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+var: aName
+	^ TSVar name: aName! !
+
+!TSLegendMorph class methodsFor: 'content' stamp: ' 27/Nov/2026, 7:15:19 pm (UTC)'!
+sections
+	"Section title -> entries. Each entry: term, OCaml text, plain meaning, and a type or item to draw. Matches docs/design-language.md."
+	| int float string a b |
+	int := self con: 'int'. float := self con: 'float'. string := self con: 'string'.
+	a := self var: 'a'. b := self var: 'b'.
+	^ {
+	'Atoms: the base types' -> {
+		{ 'int'. '42'. 'A whole number.'. int }.
+		{ 'float'. '3.14'. 'A decimal number.'. float }.
+		{ 'string'. '"hi"'. 'Text.'. string }.
+		{ 'bool'. 'true'. 'Yes or no.'. self con: 'bool' }.
+		{ 'char'. '''k'''. 'One character.'. self con: 'char' }.
+		{ 'unit'. '()'. 'Nothing useful: what an action gives back.'. self con: 'unit' } }.
+	'Machines: functions' -> {
+		{ 'machine, socket, plug'. 'string -> int'. 'Holes on the left are sockets: what goes in. The solid shape on the right is the plug: what comes out.'. self from: string to: int }.
+		{ 'curried machine'. 'int -> int -> int'. 'Feed one socket and you get back a smaller machine.'. self from: int to: (self from: int to: int) }.
+		{ 'machine in a socket'. '(int -> int) -> int'. 'A function that takes a function.'. self from: (self from: int to: int) to: int }.
+		{ 'labels'. '?sep:string -> words:string -> string'. 'Named arguments. A dashed socket may be left empty.'. TSArrow label: '?sep' arg: (self con: 'option' of: { string }) res: (TSArrow label: 'words' arg: string res: string) }.
+		{ 'never delivers'. '''a -> ''b'. 'A hollow plug: nothing feeds that ghost, so nothing ever comes out.'. self from: a to: b } }.
+	'Ghosts: generic code' -> {
+		{ 'ghost'. '''a -> ''a'. 'Takes any shape, but every copy of one ghost takes the same shape.'. self from: a to: a }.
+		{ 'two ghosts'. '''a * ''b -> ''a'. 'Different letters, different colours: they may be different shapes.'. self from: (TSTuple items: { a. b }) to: a } }.
+	'Trays and containers' -> {
+		{ 'tray'. 'int * string'. 'This AND that, carried together.'. TSTuple items: { int. string } }.
+		{ 'list'. 'int list'. 'A deck: any number of these.'. self con: 'list' of: { int } }.
+		{ 'array'. 'float array'. 'A row of cells.'. self con: 'array' of: { float } }.
+		{ 'option'. 'string option'. 'Maybe: the shape, or none.'. self con: 'option' of: { string } }.
+		{ 'ref'. 'int ref'. 'A box with a lid: what is inside can change.'. self con: 'ref' of: { int } }.
+		{ 'other containers'. '(string, int) Hashtbl.t'. 'One window per type parameter.'. self con: 'Hashtbl.t' of: { string. int } } }.
+	'Cards: your own types' -> {
+		{ 'variant card'. 'type suit = Hearts | Spades'. 'Exactly one row is ever filled.'. self type: 'suit' params: #() cases: { self case: 'Hearts' args: #(). self case: 'Spades' args: #() } fields: nil }.
+		{ 'record card, drawers'. 'type person = { name : string; mutable age : int }'. 'Labelled drawers. A wavy drawer with a key can change.'. self type: 'person' params: #() cases: nil fields: { self field: 'name' type: string mutable: false. self field: 'age' type: int mutable: true } }.
+		{ 'recursion'. 'type ''a tree = Leaf | Node of ''a tree * ''a * ''a tree'. 'A small marker where the type contains itself.'. self type: 'tree' params: { a } cases: { self case: 'Leaf' args: #(). self case: 'Node' args: { self con: 'tree' of: { a }. a. self con: 'tree' of: { a } } } fields: nil } }.
+	'Puppets: objects' -> {
+		{ 'sealed puppet'. '< speak : string >'. 'Exactly these buttons.'. TSObject methods: { 'speak' -> string } isOpen: false }.
+		{ 'open puppet'. '< speak : ''a; .. >'. 'Anything with at least these buttons fits: duck typing, checked before the program runs.'. TSObject methods: { 'speak' -> a } isOpen: true } }.
+	'When shapes do not fit' -> {
+		{ 'spark'. '1 + "2"'. 'OCaml found one shape where another was needed.'. TSErrorItem new setMessage: '' got: string expected: int }.
+		{ 'crate'. '[> `Red ]'. 'A type TypeShapes does not open. OCaml''s text is on the lid.'. TSUnsupported printed: '[> `Red ]' } } }! !
+
+!TSLegendMorph class methodsFor: 'instance creation' stamp: ' 27/Nov/2026, 7:16:18 pm (UTC)'!
+built
+	"A legend with all its entries."
+	^ self newColumn build; yourself! !
+
+!TSLegendMorph class methodsFor: 'instance creation' stamp: ' 27/Nov/2026, 8:39:06 pm (UTC)'!
+open
+	"TSLegendMorph open"
+	^ self window openInWorld; yourself! !
+
+!TSLegendMorph class methodsFor: 'instance creation' stamp: ' 27/Nov/2026, 8:39:06 pm (UTC)'!
+window
+	"A window holding the legend in a scroll pane, not yet opened."
+	| window pane legend |
+	legend := self built.
+	pane := PluggableScrollPane new.
+	pane color: TSTheme background.
+	pane scroller: legend.
+	window := SystemWindow new.
+	window setLabel: 'TypeShapes legend'.
+	window layoutMorph addMorph: pane proportionalHeight: 1.
+	window morphExtent: (legend morphExtent x + 40) @ 900.
+	pane setScrollDeltas.
+	^ window! !
+
 !TSResultRowMorph methodsFor: 'accessing' stamp: ' 26/Nov/2026, 11:44:32 pm (UTC)'!
 item
 	^ item! !
@@ -546,7 +718,7 @@ drawOn: aCanvas
 item: anItem
 	^ self newColumn setItem: anItem! !
 
-!TSWorkbenchWindow methodsFor: 'GUI building' stamp: ' 26/Nov/2026, 11:47:24 pm (UTC)'!
+!TSWorkbenchWindow methodsFor: 'GUI building' stamp: ' 27/Nov/2026, 8:37:29 pm (UTC)'!
 buildMorphicWindow
 	| buttons |
 	codePane := TextModelMorph withModel: model.
@@ -555,14 +727,17 @@ buildMorphicWindow
 	buttons := LinearLayoutMorph newRow.
 	buttons
 		color: self windowColor;
-		separation: 6;
-		doAdoptWidgetsColor;
-		addMorph: (PluggableButtonMorph model: self action: #check label: 'Check') proportionalWidth: 0.14;
-		addMorph: (PluggableButtonMorph model: self action: #openExamplesMenu label: 'Examples') proportionalWidth: 0.14;
-		addMorph: statusLabel.
-	statusLabel layoutSpec: (LayoutSpec proportionalWidth: 0.72 fixedHeight: statusLabel morphExtent y offAxisEdgeWeight: 0.5).
+		gap: 6;
+		padding: 6;
+		doAdoptWidgetsColor.
+	{ 'Check' -> #check. 'Examples' -> #openExamplesMenu. 'Legend' -> #openLegend } do: [ :each | | button |
+		button := PluggableButtonMorph model: self action: each value label: each key.
+		button layoutSpec: (LayoutSpec fixedWidth: 100 proportionalHeight: 1).
+		buttons addMorph: button ].
+	buttons addMorph: statusLabel.
+	statusLabel layoutSpec: (LayoutSpec proportionalWidth: 1 fixedHeight: statusLabel morphExtent y offAxisEdgeWeight: 0.5).
 	resultsColumn := LinearLayoutMorph newColumn.
-	resultsColumn color: TSTheme background; separation: 0; padding: 6.
+	resultsColumn color: TSTheme background; gap: 0; padding: 6.
 	resultsColumn axisEdgeWeight: 0.
 	resultsPane := PluggableScrollPane new.
 	resultsPane color: TSTheme background.
@@ -594,6 +769,10 @@ openExamplesMenu
 	model exampleFiles do: [ :each |
 		menu add: each name target: model action: #loadExample: argument: each ].
 	menu popUpInWorld: (self world ifNil: [ UISupervisor ui ])! !
+
+!TSWorkbenchWindow methodsFor: 'actions' stamp: ' 27/Nov/2026, 8:03:08 pm (UTC)'!
+openLegend
+	^ TSLegendMorph open! !
 
 !TSWorkbenchWindow methodsFor: 'updating' stamp: ' 26/Nov/2026, 11:47:24 pm (UTC)'!
 fitResultsColumn
@@ -632,11 +811,12 @@ delete
 	model ifNotNil: [ model removeActionsWithReceiver: self ].
 	super delete! !
 
-!TSWorkbenchWindow methodsFor: 'geometry' stamp: ' 26/Nov/2026, 11:47:24 pm (UTC)'!
+!TSWorkbenchWindow methodsFor: 'geometry' stamp: ' 27/Nov/2026, 8:36:28 pm (UTC)'!
 extentChanged: oldExtent
-	"Keep the results column as wide as the pane when the window is resized."
+	"Keep the results column as wide as the pane when the window is resized. The pane gets its new size during the next layout, so refit after it."
 	super extentChanged: oldExtent.
-	resultsColumn ifNotNil: [ self fitResultsColumn ]! !
+	resultsColumn ifNotNil: [
+		UISupervisor whenUIinSafeState: [ self fitResultsColumn ] ]! !
 
 !TSShapeMorph methodsFor: 'private' stamp: ' 26/Nov/2026, 10:28:13 pm (UTC)'!
 setType: aType context: aContext
@@ -2027,12 +2207,14 @@ testWholeTourDraws
 tearDown
 	window ifNotNil: [ window delete ]! !
 
-!TSWorkbenchTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
+!TSWorkbenchTest methodsFor: 'helpers' stamp: ' 27/Nov/2026, 8:39:06 pm (UTC)'!
 openWith: ocamlSource
+	"Build the window without opening it: openInWorld adds windows later, after tearDown could delete them."
 	| model |
 	model := TSWorkbench new.
 	model contents: ocamlSource.
-	window := TSWorkbenchWindow open: model label: 'test'.
+	window := TSWorkbenchWindow new.
+	window model: model; buildMorphicWindow.
 	^ model! !
 
 !TSWorkbenchTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
@@ -2078,6 +2260,42 @@ testExamplesLoadAndDraw
 		model checkNow.
 		self assert: window resultRows size equals: model items size.
 		self assert: (model items anySatisfy: [ :i | i isError ]) ]! !
+
+!TSWorkbenchTest methodsFor: 'tests' stamp: ' 27/Nov/2026, 8:39:06 pm (UTC)'!
+testLegendButtonOpensTheLegend
+	| button legendWindow found |
+	self openWith: 'let a = 1;;'.
+	button := nil.
+	window allMorphsDo: [ :each | ((each isKindOf: PluggableButtonMorph) and: [ each label = 'Legend' ]) ifTrue: [ button := each ] ].
+	self assert: button notNil.
+	self assert: (button instVarNamed: 'actionSelector') equals: #openLegend.
+	legendWindow := TSLegendMorph window.
+	self assert: legendWindow label equals: 'TypeShapes legend'.
+	found := false.
+	legendWindow allMorphsDo: [ :each | (each isKindOf: TSLegendMorph) ifTrue: [ found := true ] ].
+	self assert: found! !
+
+!TSWorkbenchTest methodsFor: 'tests' stamp: ' 27/Nov/2026, 8:37:52 pm (UTC)'!
+testLegendCoversEveryTerm
+	"Every term of docs/design-language.md appears in the legend."
+	| text |
+	text := String streamContents: [ :s |
+		TSLegendMorph sections do: [ :section |
+			s nextPutAll: section key asLowercase; space.
+			section value do: [ :entry | s nextPutAll: (entry at: 1); space ] ] ].
+	#('atom' 'machine' 'socket' 'plug' 'tray' 'list' 'array' 'option' 'ref' 'container' 'card' 'drawer' 'ghost' 'puppet' 'crate' 'spark' 'recursion')
+		do: [ :term | self assert: (text includesSubString: term) description: term , ' is missing from the legend' ]! !
+
+!TSWorkbenchTest methodsFor: 'tests' stamp: ' 27/Nov/2026, 8:37:52 pm (UTC)'!
+testLegendDrawsCleanly
+	| legend form canvas failing |
+	legend := TSLegendMorph built.
+	form := Form extent: legend morphExtent depth: 32.
+	canvas := VectorCanvas onForm: form.
+	canvas fullDraw: legend.
+	failing := OrderedCollection new.
+	legend allMorphsDo: [ :each | each isKnownFailing ifTrue: [ failing add: each ] ].
+	self assert: failing isEmpty! !
 
 !TSWorkbenchTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 11:47:44 pm (UTC)'!
 testSummaryWording

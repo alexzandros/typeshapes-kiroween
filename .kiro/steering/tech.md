@@ -57,3 +57,9 @@ inclusion: always
 - Do not wait with `Delay` inside a test for work handed to
   `UISupervisor whenUIinSafeState:`; tests run in the UI process and would
   block it. Use the synchronous path (`TSWorkbench>>checkNow`) in tests.
+- `LinearLayoutMorph>>separation:` sets both the gap between items and the
+  padding around them. Use `gap:` and `padding:` separately.
+- `openInWorld` adds a window to the world later, not immediately. In tests,
+  build windows without opening them (`TSWorkbenchWindow new model: m;
+  buildMorphicWindow`), or deleted test windows reappear afterwards.
+- `PluggableScrollPane>>vScrollBarValue:` takes a fraction from 0 to 1.

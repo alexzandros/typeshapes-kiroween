@@ -54,8 +54,9 @@
   - [x] 8.5 `TSWorkbenchTest`
   - _Requirements: 1.1, 1.4, 2, 10.2, 11.1_
 
-- [ ] 9. Legend
-  - `TSLegendMorph` with every design-language term
+- [x] 9. Legend
+  - `TSLegendMorph` with every design-language term, opened from the
+    workbench Legend button or `TSLegendMorph open`; tests in `TSWorkbenchTest`
   - _Requirements: 11.2_
 
 - [ ] 10. Tests and demo polish
