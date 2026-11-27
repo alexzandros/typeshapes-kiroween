@@ -108,3 +108,10 @@ button, so that I see what OCaml infers without leaving the image.
    OSProcess.
 4. The README SHALL explain how to build the Helper, load the package and open
    the Workbench.
+5. A release bundle for Linux x86-64 SHALL run TypeShapes with no other
+   installation: Cuis VM and image, the Helper and the OCaml standard library
+   interfaces it needs, examples, and the licences of everything included.
+6. The bundle SHALL pass the whole TypeShapes test suite when extracted into a
+   fresh folder with no OCaml installed on the PATH.
+7. The repository SHALL disclose the third-party software TypeShapes builds on
+   and its licences (THIRD_PARTY.md), as the hackathon rules require.

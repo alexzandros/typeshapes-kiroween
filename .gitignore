@@ -4,3 +4,9 @@ ocaml/_build/
 *.cmo
 *.cmx
 *.o
+
+# Devpost rules page saved for reference; not ours to publish
+Kiroween 2026_*
+dist/
+# Backups Cuis makes when it overwrites a package file
+cuis/*-.pck.*.st

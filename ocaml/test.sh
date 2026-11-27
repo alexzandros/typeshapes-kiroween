@@ -63,5 +63,38 @@ warned = subprocess.run([sys.argv[1]], input='let join ?(sep = ", ") ~words = St
                         capture_output=True, text=True, check=True)
 check("warnings are not printed", warned.stderr == "" and json.loads(warned.stdout)["items"][0]["name"] == "join")
 
+# The release bundle ships the stdlib .cmi files and points OCAMLLIB at them.
+import os, shutil, tempfile, glob
+stdlib = subprocess.run(["../_opam/bin/ocamlc", "-where"], capture_output=True, text=True).stdout.strip()
+with tempfile.TemporaryDirectory() as tmp:
+    for f in glob.glob(os.path.join(stdlib, "*.cmi")):
+        shutil.copy(f, tmp)
+    env = dict(os.environ, OCAMLLIB=tmp)
+    out = subprocess.run([sys.argv[1]], input="let xs = List.map succ [1];;", capture_output=True, text=True, env=env).stdout
+    check("works with only the stdlib .cmi files in OCAMLLIB",
+          json.loads(out)["items"][0]["printed"] == "int list")
+    env = dict(os.environ, OCAMLLIB=os.path.join(tmp, "missing"))
+    out = subprocess.run([sys.argv[1]], input="let xs = List.map succ [1];;", capture_output=True, text=True, env=env).stdout
+    check("a wrong OCAMLLIB gives an error item, not a crash", json.loads(out)["items"][0]["kind"] == "error")
+
+# A bundle layout: <dir>/_build/oshapes next to <dir>/stdlib. With OCAMLLIB
+# unset, the helper must use that stdlib, not the one it was built with.
+with tempfile.TemporaryDirectory() as tmp:
+    os.makedirs(os.path.join(tmp, "_build"))
+    os.makedirs(os.path.join(tmp, "stdlib"))
+    shutil.copy(sys.argv[1], os.path.join(tmp, "_build", "oshapes"))
+    env = {k: v for k, v in os.environ.items() if k not in ("OCAMLLIB", "CAMLLIB")}
+    helper = os.path.join(tmp, "_build", "oshapes")
+    with open(os.path.join(tmp, "stdlib", "stdlib.cmi"), "wb") as f:
+        f.write(b"not a cmi")
+    out = subprocess.run([helper], input="let n = 1;;", capture_output=True, text=True, env=env).stdout
+    check("a bundled stdlib next to the helper is the one used",
+          json.loads(out)["items"][0]["kind"] == "error")
+    for f in glob.glob(os.path.join(stdlib, "*.cmi")):
+        shutil.copy(f, os.path.join(tmp, "stdlib"))
+    out = subprocess.run([helper], input="let xs = List.map succ [1];;", capture_output=True, text=True, env=env).stdout
+    check("and it works when the .cmi files are real",
+          json.loads(out)["items"][0]["printed"] == "int list")
+
 sys.exit(1 if failures else 0)
 EOF

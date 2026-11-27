@@ -59,8 +59,13 @@
     workbench Legend button or `TSLegendMorph open`; tests in `TSWorkbenchTest`
   - _Requirements: 11.2_
 
-- [ ] 10. Tests and demo polish
-  - [ ] 10.1 `TSMorphTest` offscreen drawing of all of `tour.ml`
-  - [ ] 10.2 Screenshots into `docs/`
-  - [ ] 10.3 README: build, load, open; save package
-  - _Requirements: 11.3, 11.4_
+- [x] 10. Tests, release bundle and documentation
+  - [x] 10.1 `TSMorphTest` offscreen drawing of all of `tour.ml`
+  - [x] 10.2 Screenshots into `docs/screenshots/`
+  - [x] 10.3 README: run the bundle, load from source, how it works, Kiro, licences
+  - [x] 10.4 Native helper that finds a bundled stdlib next to itself
+  - [x] 10.5 Declare the `JSON` requirement (found missing by 10.7)
+  - [x] 10.6 `scripts/build-bundle.sh`: fresh Cuis image + updates + packages + fonts, headless
+  - [x] 10.7 `scripts/verify-bundle.sh`: all tests pass in a fresh folder without OCaml
+  - [x] 10.8 `THIRD_PARTY.md` and licences in the bundle
+  - _Requirements: 11.3, 11.4, 11.5, 11.6, 11.7_

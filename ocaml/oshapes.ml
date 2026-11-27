@@ -180,13 +180,27 @@ let () =
   let src = In_channel.input_all stdin in
   (* Warnings would go to stderr and say nothing about shapes: turn them off. *)
   ignore (Warnings.parse_options false "-a");
-  Compmisc.init_path ();
-  let env = ref (Compmisc.initial_env ()) in
+  (* The release bundle ships the stdlib .cmi files in ocaml/stdlib, next to
+     ocaml/_build where this program lives. Use them unless OCAMLLIB says
+     otherwise, so the bundle never depends on the path it was built at. *)
+  let bundled =
+    Filename.concat (Filename.dirname (Filename.dirname Sys.executable_name)) "stdlib"
+  in
+  if Sys.getenv_opt "OCAMLLIB" = None
+     && Sys.file_exists (Filename.concat bundled "stdlib.cmi")
+  then begin
+    Clflags.no_std_include := true;
+    Clflags.include_dirs := [ bundled ]
+  end;
   let out = ref [] in
   let emit j = out := j :: !out in
-  let lexbuf = Lexing.from_string src in
-  Location.init lexbuf "input";
   (try
+     (* Loading the standard library fails when OCAMLLIB points nowhere:
+        report that as an item too, so the image can show it. *)
+     Compmisc.init_path ();
+     let env = ref (Compmisc.initial_env ()) in
+     let lexbuf = Lexing.from_string src in
+     Location.init lexbuf "input";
      Parse.use_file lexbuf
      |> List.iter (function
           | Parsetree.Ptop_def phrase -> (

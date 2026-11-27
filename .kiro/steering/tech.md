@@ -63,3 +63,15 @@ inclusion: always
   build windows without opening them (`TSWorkbenchWindow new model: m;
   buildMorphicWindow`), or deleted test windows reappear afterwards.
 - `PluggableScrollPane>>vScrollBarValue:` takes a fraction from 0 to 1.
+
+## Release bundle
+
+- `scripts/build-bundle.sh` builds it from git HEAD of Cuis-Smalltalk-Dev;
+  `scripts/verify-bundle.sh` must pass before a release is published.
+- A fresh Cuis image needs `-u` (CoreUpdates) before it can read package files
+  saved by an updated image.
+- Startup scripts (`-s`) are compiled before they run: refer to classes they
+  load with `Smalltalk at: #Name`, not by name.
+- Every class TypeShapes uses from outside the Cuis base image must come from
+  a declared package requirement (`OSProcess`, `JSON`). The dev image has
+  extra packages loaded, so only the bundle verification catches a missing one.

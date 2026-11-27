@@ -1,7 +1,8 @@
-'From Cuis7.9 [latest update: #8340] on 27 November 2026 at 4:15:18 pm'!
+'From Cuis7.9 [latest update: #8340] on 27 November 2026 at 4:42:20 pm'!
 'Description TypeShapes draws OCaml''s inferred types as shapes. It runs the oshapes helper (ocaml/ in the repository) through OSProcess and reads its JSON.'!
 !provides: 'TypeShapes' '0.0.0'!
 !requires: 'OSProcess' '0.0.0' '*.*.*'!
+!requires: 'JSON' '0.0.0' '*.*.*'!
 SystemOrganization addCategory: #'TypeShapes-Model'!
 SystemOrganization addCategory: #'TypeShapes-Bridge'!
 SystemOrganization addCategory: #'TypeShapes-Morphs'!
@@ -1700,6 +1701,16 @@ setUp
 tearDown
 	OSProcess waitForCommand: 'rm -rf ', (TSBridge shellQuote: scratch)! !
 
+!TSBridgeTest methodsFor: 'helpers' stamp: ' 27/Nov/2026, 9:33:21 pm (UTC)'!
+copyStdlibCommandTo: aFolder
+	"Copy OCaml's stdlib .cmi files: from the bundle when running in one, else from the opam switch next to the repository."
+	| root source |
+	root := TSBridge repositoryRoot.
+	source := (root, '/ocaml/stdlib') asDirectoryEntry exists
+		ifTrue: [ TSBridge shellQuote: root, '/ocaml/stdlib' ]
+		ifFalse: [ '"$(', (TSBridge shellQuote: root, '/_opam/bin/ocamlc'), ' -where)"' ].
+	^ 'cp ', source, '/*.cmi ', (TSBridge shellQuote: aFolder)! !
+
 !TSBridgeTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
 fakeHelper: shellBody
 	"Answer the path of an executable script that runs shellBody."
@@ -1714,6 +1725,26 @@ fakeHelper: shellBody
 !TSBridgeTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
 tempFileCount
 	^ ('/tmp' asDirectoryEntry files select: [ :each | each name beginsWith: 'typeshapes-' ]) size! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 27/Nov/2026, 9:33:21 pm (UTC)'!
+testBundledStdlibIsUsed
+	"Lay out a bundle in the scratch folder: the helper plus ocaml/stdlib. With the .cmi files there, types arrive; with the folder empty, OCaml says it cannot find Stdlib, which proves the bridge pointed it there."
+	| realRoot items |
+	realRoot := TSBridge repositoryRoot.
+	OSProcess waitForCommand: 'mkdir -p ', (TSBridge shellQuote: scratch, '/ocaml/_build'), ' ', (TSBridge shellQuote: scratch, '/ocaml/stdlib'),
+		' && ln -s ', (TSBridge shellQuote: realRoot, '/ocaml/_build/oshapes'), ' ', (TSBridge shellQuote: scratch, '/ocaml/_build/oshapes'),
+		' && ', (self copyStdlibCommandTo: scratch, '/ocaml/stdlib/').
+	[
+		TSBridge repositoryRoot: scratch.
+		self assert: (TSBridge new environmentPrefix beginsWith: 'OCAMLLIB=').
+		items := TSBridge new itemsFor: 'let n = List.length [1; 2];;'.
+		self assert: items first isValue.
+		self assert: items first printed equals: 'int'.
+		OSProcess waitForCommand: 'rm -f ', (TSBridge shellQuote: scratch, '/ocaml/stdlib'), '/*.cmi'.
+		items := TSBridge new itemsFor: 'let n = List.length [1; 2];;'.
+		self assert: items first isError.
+		self assert: (items first message includesSubString: 'Stdlib') ]
+		ensure: [ TSBridge repositoryRoot: nil ]! !
 
 !TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
 testErrorsDoNotStopChecking
@@ -1742,6 +1773,13 @@ testMissingHelper
 	self assert: items first isError.
 	self assert: (items first message includesSubString: 'not found').
 	self assert: (items first message includesSubString: 'make -C')! !
+
+!TSBridgeTest methodsFor: 'tests' stamp: ' 27/Nov/2026, 9:32:04 pm (UTC)'!
+testNoBundledStdlibMeansNoPrefix
+	[
+		TSBridge repositoryRoot: scratch.
+		self assert: TSBridge new environmentPrefix equals: '' ]
+		ensure: [ TSBridge repositoryRoot: nil ]! !
 
 !TSBridgeTest methodsFor: 'tests' stamp: ' 26/Nov/2026, 10:25:55 pm (UTC)'!
 testOutputThatIsNotJson
@@ -2314,6 +2352,11 @@ initialize
 	super initialize.
 	timeoutSeconds := 10! !
 
+!TSBridge methodsFor: 'accessing' stamp: ' 27/Nov/2026, 9:31:43 pm (UTC)'!
+bundledStdlib
+	"The release bundle ships OCaml's standard library .cmi files here."
+	^ self class repositoryRoot, '/ocaml/stdlib'! !
+
 !TSBridge methodsFor: 'accessing' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
 helperPath
 	^ helperPath ifNil: [ self class repositoryRoot, '/ocaml/_build/oshapes' ]! !
@@ -2330,7 +2373,7 @@ timeoutSeconds
 timeoutSeconds: anInteger
 	timeoutSeconds := anInteger! !
 
-!TSBridge methodsFor: 'checking' stamp: ' 26/Nov/2026, 11:00:38 pm (UTC)'!
+!TSBridge methodsFor: 'checking' stamp: ' 27/Nov/2026, 9:31:43 pm (UTC)'!
 itemsFor: ocamlSource
 	"Type-check ocamlSource with the helper and answer its items. Failures answer a single error item instead of raising."
 	| base inFile outFile errFile command process text errText |
@@ -2344,7 +2387,7 @@ itemsFor: ocamlSource
 	errFile := base, '.err'.
 	[
 		inFile asFileEntry fileContents: ocamlSource.
-		command := 'timeout ', timeoutSeconds printString, ' ',
+		command := self environmentPrefix, 'timeout ', timeoutSeconds printString, ' ',
 			(self class shellQuote: self helperPath),
 			' < ', (self class shellQuote: inFile),
 			' > ', (self class shellQuote: outFile),
@@ -2382,13 +2425,25 @@ contentsOf: aPath
 		ifTrue: [ aPath asFileEntry fileContents ]
 		ifFalse: [ '' ]! !
 
-!TSBridge class methodsFor: 'configuration' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
+!TSBridge methodsFor: 'shell' stamp: ' 27/Nov/2026, 9:31:43 pm (UTC)'!
+environmentPrefix
+	"Point the helper at the bundled standard library when there is one; otherwise it uses the one it was built with."
+	^ self bundledStdlib asDirectoryEntry exists
+		ifTrue: [ 'OCAMLLIB=', (self class shellQuote: self bundledStdlib), ' ' ]
+		ifFalse: [ '' ]! !
+
+!TSBridge class methodsFor: 'configuration' stamp: ' 27/Nov/2026, 9:31:43 pm (UTC)'!
 guessRepositoryRoot
-	| package file |
-	package := CodePackage named: 'TypeShapes' createIfAbsent: false registerIfNew: false.
-	file := package ifNotNil: [ package fullFileName ].
-	file ifNil: [ ^ '.' ].
-	^ file asFileEntry parent parent pathName! !
+	"The first folder that holds ocaml/_build/oshapes: the repository the package was loaded from (<root>/cuis/TypeShapes.pck.st), or the folder of the image or its parent, which is how the release bundle is laid out."
+	| candidates |
+	candidates := OrderedCollection new.
+	(CodePackage named: 'TypeShapes' createIfAbsent: false registerIfNew: false) ifNotNil: [ :package |
+		package fullFileName ifNotNil: [ :file | candidates add: file asFileEntry parent parent pathName ] ].
+	candidates add: Smalltalk imageName asFileEntry parent pathName.
+	candidates add: Smalltalk imageName asFileEntry parent parent pathName.
+	^ candidates
+		detect: [ :each | (each, '/ocaml/_build/oshapes') asFileEntry exists ]
+		ifNone: [ candidates first ]! !
 
 !TSBridge class methodsFor: 'configuration' stamp: ' 26/Nov/2026, 10:25:25 pm (UTC)'!
 helperVersion
