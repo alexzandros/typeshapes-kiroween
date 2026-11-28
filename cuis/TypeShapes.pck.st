@@ -1,4 +1,4 @@
-'From Cuis7.9 [latest update: #8340] on 27 November 2026 at 7:18:02 pm'!
+'From Cuis7.9 [latest update: #8340] on 27 November 2026 at 7:24:40 pm'!
 'Description TypeShapes draws OCaml''s inferred types as shapes. It runs the oshapes helper (ocaml/ in the repository) through OSProcess and reads its JSON.'!
 !provides: 'TypeShapes' '0.0.0'!
 !requires: 'OSProcess' '0.0.0' '*.*.*'!
@@ -208,6 +208,16 @@ TestCase subclass: #TSBridgeTest
 	category: 'TypeShapes-Tests'!
 !classDefinition: 'TSBridgeTest class' category: #'TypeShapes-Tests'!
 TSBridgeTest class
+	instanceVariableNames: ''!
+
+!classDefinition: #TSMethodSetPropertyTest category: #'TypeShapes-Tests'!
+TestCase subclass: #TSMethodSetPropertyTest
+	instanceVariableNames: 'random'
+	classVariableNames: 'Seed'
+	poolDictionaries: ''
+	category: 'TypeShapes-Tests'!
+!classDefinition: 'TSMethodSetPropertyTest class' category: #'TypeShapes-Tests'!
+TSMethodSetPropertyTest class
 	instanceVariableNames: ''!
 
 !classDefinition: #TSModelTest category: #'TypeShapes-Tests'!
@@ -1554,6 +1564,11 @@ drawOn: aCanvas
 			do: [ aCanvas roundRectangleMinX: each value left maxX: each value right minY: each value top maxY: each value bottom rx: 11 ry: 11 ].
 		self drawCentered: each key on: aCanvas font: TSTheme codeFont color: TSTheme ink in: each value ]! !
 
+!TSPuppetMorph methodsFor: 'accessing' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+buttonLabels
+	"The method names on the puppet's buttons, as drawn: #speak, #legs."
+	^ buttons collect: [ :each | each key ]! !
+
 !TSRecursionMorph methodsFor: 'layout' stamp: ' 26/Nov/2026, 11:37:50 pm (UTC)'!
 naturalExtent
 	^ ((TSTheme smallFont widthOfString: type baseName) + 36) ceiling @ 30! !
@@ -1847,6 +1862,245 @@ testWrongVersion
 		itemsFor: 'let x = 1;;'.
 	self assert: items first isError.
 	self assert: (items first message includesSubString: 'version 99')! !
+
+!TSMethodSetPropertyTest methodsFor: 'configuration' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+caseCount
+	^ 100! !
+
+!TSMethodSetPropertyTest methodsFor: 'configuration' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+methodPool
+	"Method names the generator draws from. Readable, so a shrunk failure reads like a story."
+	^ #('speak' 'legs' 'fly' 'swim' 'quack' 'weight' 'battery' 'name' 'size' 'color')! !
+
+!TSMethodSetPropertyTest methodsFor: 'generating' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+cases
+	random := Random seed: self class seed.
+	^ (1 to: self caseCount) collect: [ :i | self newCase ]! !
+
+!TSMethodSetPropertyTest methodsFor: 'generating' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+newCase
+	"{ S. R }: the object's methods and the methods the function calls. Half the time R is drawn from S, so both outcomes of 'fits iff R is a subset of S' are common."
+	| s r |
+	s := self randomSubsetOf: self methodPool.
+	r := random next < 0.5
+		ifTrue: [ self randomSubsetOf: s ]
+		ifFalse: [ self randomSubsetOf: self methodPool ].
+	^ { s. r }! !
+
+!TSMethodSetPropertyTest methodsFor: 'generating' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+randomSubsetOf: aCollection
+	"A non-empty subset, each element kept with probability 0.35, in the collection's order."
+	| subset |
+	[ subset := aCollection select: [ :each | random next < 0.35 ].
+	  subset isEmpty ] whileTrue.
+	^ subset asArray! !
+
+!TSMethodSetPropertyTest methodsFor: 'OCaml' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+itemGroupsFor: someCases
+	"One helper run for all cases; answer, per case, its three items: obj, need, ok."
+	| items |
+	items := TSBridge new itemsFor: (self sourceFor: someCases).
+	self
+		assert: items size = (someCases size * 3)
+		description: 'Expected three items per case from the helper, got ', items size printString, ': ', (items first isError ifTrue: [ items first message ] ifFalse: [ '' ]).
+	^ (1 to: someCases size) collect: [ :i | items copyFrom: i * 3 - 2 to: i * 3 ]! !
+
+!TSMethodSetPropertyTest methodsFor: 'OCaml' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+sourceFor: someCases
+	^ String streamContents: [ :s |
+		someCases withIndexDo: [ :each :i | self write: each index: i on: s ] ]! !
+
+!TSMethodSetPropertyTest methodsFor: 'OCaml' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+write: aCase index: i on: aStream
+	"Three phrases per case: the object, the function that calls R, and the call."
+	| s r |
+	s := aCase first.
+	r := aCase second.
+	aStream nextPutAll: 'let obj_'; print: i; nextPutAll: ' = object'.
+	s do: [ :m | aStream nextPutAll: ' method '; nextPutAll: m; nextPutAll: ' = 0' ].
+	aStream nextPutAll: ' end;;'; newLine.
+	aStream nextPutAll: 'let need_'; print: i; nextPutAll: ' o = '.
+	r size = 1
+		ifTrue: [ aStream nextPutAll: 'o#'; nextPutAll: r first ]
+		ifFalse: [
+			aStream nextPut: $(.
+			r do: [ :m | aStream nextPutAll: 'o#'; nextPutAll: m ] separatedBy: [ aStream nextPutAll: ', ' ].
+			aStream nextPut: $) ].
+	aStream nextPutAll: ';;'; newLine.
+	aStream nextPutAll: 'let ok_'; print: i; nextPutAll: ' = need_'; print: i; nextPutAll: ' obj_'; print: i; nextPutAll: ';;'; newLine! !
+
+!TSMethodSetPropertyTest methodsFor: 'running' stamp: ' 28/Nov/2026, 12:23:00 am (UTC)'!
+check: propertyName holds: aBlock
+	"aBlock takes a case and its items and answers nil when the property holds, or why it does not. Fails with the seed and a smallest failing case."
+	| cases groups |
+	cases := self cases.
+	groups := self itemGroupsFor: cases.
+	cases with: groups do: [ :aCase :items | | reason |
+		reason := aBlock value: aCase value: items.
+		reason ifNotNil: [
+			^ self assert: false description: (self report: propertyName case: aCase reason: reason holds: aBlock) ] ]! !
+
+!TSMethodSetPropertyTest methodsFor: 'shrinking' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+failureOf: aCase holds: aBlock
+	"Run one case on its own; answer why the property fails for it, or nil."
+	^ aBlock value: aCase value: (self itemGroupsFor: { aCase }) first! !
+
+!TSMethodSetPropertyTest methodsFor: 'shrinking' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+report: propertyName case: aCase reason: aString holds: aBlock
+	| smallest |
+	smallest := self shrink: aCase holds: aBlock.
+	^ String streamContents: [ :s |
+		s nextPutAll: 'Property failed: '; nextPutAll: propertyName; newLine.
+		s nextPutAll: 'seed: '; print: self class seed; newLine.
+		s nextPutAll: 'case: S = '; print: aCase first; nextPutAll: ', R = '; print: aCase second; newLine.
+		s nextPutAll: 'why: '; nextPutAll: aString; newLine.
+		s nextPutAll: 'smallest: S = '; print: smallest first; nextPutAll: ', R = '; print: smallest second; newLine.
+		s nextPutAll: 'why: '; nextPutAll: (self failureOf: smallest holds: aBlock); newLine.
+		s nextPutAll: 'OCaml:'; newLine; nextPutAll: (self sourceFor: { smallest }) ]! !
+
+!TSMethodSetPropertyTest methodsFor: 'shrinking' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+shrink: aCase holds: aBlock
+	"Remove one method at a time from S or R, keeping both non-empty, while the property still fails. Answer the smallest failing case found."
+	| current improved |
+	current := aCase.
+	[ improved := false.
+	  (self smallerThan: current) do: [ :candidate |
+		(improved not and: [ (self failureOf: candidate holds: aBlock) notNil ]) ifTrue: [
+			current := candidate.
+			improved := true ] ].
+	  improved ] whileTrue.
+	^ current! !
+
+!TSMethodSetPropertyTest methodsFor: 'shrinking' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+smallerThan: aCase
+	| s r smaller |
+	s := aCase first.
+	r := aCase second.
+	smaller := OrderedCollection new.
+	s size > 1 ifTrue: [ s do: [ :m | smaller add: { s copyWithout: m. r } ] ].
+	r size > 1 ifTrue: [ r do: [ :m | smaller add: { s. r copyWithout: m } ] ].
+	^ smaller! !
+
+!TSMethodSetPropertyTest methodsFor: 'helpers' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+drawsCleanly: aMorph
+	| form canvas |
+	form := Form extent: aMorph morphExtent + 4 depth: 32.
+	canvas := VectorCanvas onForm: form.
+	canvas fullDraw: aMorph.
+	aMorph allMorphsDo: [ :each | each isKnownFailing ifTrue: [ ^ false ] ].
+	^ true! !
+
+!TSMethodSetPropertyTest methodsFor: 'helpers' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+methodNamesOf: anObjectType
+	^ (anObjectType methods collect: [ :each | each key ]) asSet! !
+
+!TSMethodSetPropertyTest methodsFor: 'properties' stamp: ' 28/Nov/2026, 12:20:43 am (UTC)'!
+fitsIffSubsetFor: aCase items: items
+	"12.2: the call type-checks if and only if R is a subset of S; otherwise the clash is the closed object S found where the open object R was expected."
+	| ok fits |
+	ok := items third.
+	fits := aCase second allSatisfy: [ :m | aCase first includes: m ].
+	fits ifTrue: [
+		ok isValue ifTrue: [ ^ nil ].
+		^ 'R is a subset of S but the call was rejected: ', ok message ].
+	ok isValue ifTrue: [ ^ 'R is not a subset of S but the call type-checked: ', ok printed ].
+	ok hasClash ifFalse: [ ^ 'rejected without a found/expected clash: ', ok message ].
+	(ok got isObject and: [ ok got isOpen not ]) ifFalse: [ ^ 'the found type is not the closed object' ].
+	(self methodNamesOf: ok got) = aCase first asSet ifFalse: [
+		^ 'found methods ', (self methodNamesOf: ok got) asSortedCollection asArray printString, ' but S is ', aCase first printString ].
+	(ok expected isObject and: [ ok expected isOpen ]) ifFalse: [ ^ 'the expected type is not an open object' ].
+	(self methodNamesOf: ok expected) = aCase second asSet ifFalse: [
+		^ 'expected methods ', (self methodNamesOf: ok expected) asSortedCollection asArray printString, ' but R is ', aCase second printString ].
+	^ nil! !
+
+!TSMethodSetPropertyTest methodsFor: 'properties' stamp: ' 28/Nov/2026, 12:20:43 am (UTC)'!
+inferredRequirementsFor: aCase items: items
+	"12.1: fun o -> (o#r1, ..., o#rn) is inferred as an open object type with exactly the methods R."
+	| need t |
+	need := items second.
+	need isValue ifFalse: [ ^ 'the function did not type-check: ', need message ].
+	t := need type.
+	(t isArrow and: [ t arg isObject ]) ifFalse: [ ^ 'not a function of an object: ', need printed ].
+	t arg isOpen ifFalse: [ ^ 'the inferred object type is closed: ', need printed ].
+	(self methodNamesOf: t arg) = aCase second asSet ifFalse: [
+		^ 'inferred methods ', (self methodNamesOf: t arg) asSortedCollection asArray printString, ' but R is ', aCase second printString ].
+	^ nil! !
+
+!TSMethodSetPropertyTest methodsFor: 'properties' stamp: ' 28/Nov/2026, 12:20:43 am (UTC)'!
+puppetsFor: aCase items: items
+	"12.3: the object is a sealed puppet with a button per method in S; the function's socket holds a torn puppet with a button per method in R; everything draws."
+	| buttons objectMorph needMorph socketPuppet resultMorph |
+	buttons := [ :names | (names collect: [ :m | '#', m ]) asSet ].
+	objectMorph := TSShapeFactory diagramFor: items first type.
+	(objectMorph isKindOf: TSPuppetMorph) ifFalse: [ ^ 'the object is not drawn as a puppet' ].
+	objectMorph type isOpen ifTrue: [ ^ 'the object puppet is torn, it should be sealed' ].
+	objectMorph buttonLabels asSet = (buttons value: aCase first) ifFalse: [
+		^ 'object buttons ', objectMorph buttonLabels printString, ' but S is ', aCase first printString ].
+	needMorph := TSShapeFactory diagramFor: items second type.
+	socketPuppet := needMorph sockets first inner.
+	(socketPuppet isKindOf: TSPuppetMorph) ifFalse: [ ^ 'the socket does not hold a puppet' ].
+	socketPuppet type isOpen ifFalse: [ ^ 'the socket puppet is sealed, it should be torn' ].
+	socketPuppet buttonLabels asSet = (buttons value: aCase second) ifFalse: [
+		^ 'socket buttons ', socketPuppet buttonLabels printString, ' but R is ', aCase second printString ].
+	resultMorph := TSShapeFactory diagramForItem: items third.
+	{ objectMorph. needMorph. resultMorph } do: [ :each |
+		(self drawsCleanly: each) ifFalse: [ ^ each class name, ' did not draw cleanly' ] ].
+	^ nil! !
+
+!TSMethodSetPropertyTest methodsFor: 'tests' stamp: ' 28/Nov/2026, 12:20:43 am (UTC)'!
+testGeneratorCoversBothOutcomes
+	"A property about 'iff' is only tested if both sides come up often."
+	| cases fitting |
+	cases := self cases.
+	self assert: cases size equals: self caseCount.
+	self assert: (cases allSatisfy: [ :each | each first notEmpty and: [ each second notEmpty ] ]).
+	fitting := cases count: [ :each | each second allSatisfy: [ :m | each first includes: m ] ].
+	self assert: fitting >= 20 description: 'too few cases where R is a subset of S'.
+	self assert: cases size - fitting >= 20 description: 'too few cases where R is not a subset of S'! !
+
+!TSMethodSetPropertyTest methodsFor: 'tests' stamp: ' 28/Nov/2026, 12:20:43 am (UTC)'!
+testInferredTypeHasExactlyTheMethodsCalled
+	self
+		check: 'the inferred type of fun o -> (o#r1, ...) is an open object with exactly R'
+		holds: [ :aCase :items | self inferredRequirementsFor: aCase items: items ]! !
+
+!TSMethodSetPropertyTest methodsFor: 'tests' stamp: ' 28/Nov/2026, 12:20:43 am (UTC)'!
+testObjectFitsIfAndOnlyIfItHasTheMethods
+	self
+		check: 'an object with methods S fits a function calling R iff R is a subset of S'
+		holds: [ :aCase :items | self fitsIffSubsetFor: aCase items: items ]! !
+
+!TSMethodSetPropertyTest methodsFor: 'tests' stamp: ' 28/Nov/2026, 12:20:43 am (UTC)'!
+testPuppetsShowTheMethodSets
+	self
+		check: 'objects are sealed puppets with S, sockets hold torn puppets with R'
+		holds: [ :aCase :items | self puppetsFor: aCase items: items ]! !
+
+!TSMethodSetPropertyTest methodsFor: 'tests' stamp: ' 28/Nov/2026, 12:20:43 am (UTC)'!
+testSameSeedSameCases
+	self assert: self cases equals: self cases! !
+
+!TSMethodSetPropertyTest methodsFor: 'tests' stamp: ' 28/Nov/2026, 12:20:43 am (UTC)'!
+testShrinkingFindsTheSmallestFailingCase
+	"A deliberately false property: no function ever calls #fly. Shrinking must strip everything but one method of S and #fly in R."
+	| falseProperty smallest report |
+	falseProperty := [ :aCase :items | (aCase second includes: 'fly') ifTrue: [ 'R calls fly' ] ifFalse: [ nil ] ].
+	smallest := self shrink: { #('speak' 'legs' 'fly'). #('swim' 'fly' 'size') } holds: falseProperty.
+	self assert: smallest first size equals: 1.
+	self assert: smallest second equals: #('fly').
+	report := self report: 'no function calls fly' case: { #('speak' 'fly'). #('fly' 'swim') } reason: 'R calls fly' holds: falseProperty.
+	self assert: (report includesSubString: 'seed: ', self class seed printString).
+	self assert: (report includesSubString: 'smallest:').
+	self assert: (report includesSubString: 'let need_1 o = o#fly;;')! !
+
+!TSMethodSetPropertyTest class methodsFor: 'configuration' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+seed
+	"The seed every property starts from. Change it with seed: to explore, or to reproduce a reported failure."
+	^ Seed ifNil: [ 20261127 ]! !
+
+!TSMethodSetPropertyTest class methodsFor: 'configuration' stamp: ' 28/Nov/2026, 12:20:04 am (UTC)'!
+seed: anIntegerOrNil
+	Seed := anIntegerOrNil! !
 
 !TSModelTest methodsFor: 'helpers' stamp: ' 26/Nov/2026, 10:23:39 pm (UTC)'!
 item: aJsonString

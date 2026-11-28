@@ -70,11 +70,13 @@
   - [x] 10.8 `THIRD_PARTY.md` and licences in the bundle
   - _Requirements: 11.3, 11.4, 11.5, 11.6, 11.7_
 
-- [ ] 11. Property-based tests for method sets (Objective ML)
-  - [ ] 11.1 Seeded generator of method sets S and R, at least 100 cases
-  - [ ] 11.2 One helper run per property: obj, need and ok phrases per case
-  - [ ] 11.3 Properties 12.1 inferred requirements, 12.2 fits iff subset, 12.3 drawing
-  - [ ] 11.4 Shrinking and a failure report with seed and smallest case
+- [x] 11. Property-based tests for method sets (Objective ML)
+  - [x] 11.1 Seeded generator of method sets S and R, at least 100 cases
+  - [x] 11.2 One helper run per property: obj, need and ok phrases per case
+  - [x] 11.3 Properties 12.1 inferred requirements, 12.2 fits iff subset, 12.3 drawing
+  - [x] 11.4 Shrinking and a failure report with seed and smallest case
+  - [x] 11.5 Checked the checker: a wrong belief ("sharing one method is enough")
+        is refuted and shrunk to S = (size), R = (size, color); passes under 6 seeds
   - _Requirements: 12_
 
 - [x] 12. Kiro hooks

@@ -75,3 +75,7 @@ inclusion: always
 - Every class TypeShapes uses from outside the Cuis base image must come from
   a declared package requirement (`OSProcess`, `JSON`). The dev image has
   extra packages loaded, so only the bundle verification catches a missing one.
+- Run test suites one at a time, never in parallel tool calls. Concurrent
+  helper runs can hit the 10-second timeout, and TSBridgeTest counts temp
+  files, so parallel runs produce false failures.
+- `TestCase` in Cuis has no `fail:`; use `assert: false description:`.

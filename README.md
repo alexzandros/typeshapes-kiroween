@@ -67,6 +67,34 @@ tell it with `TSBridge repositoryRoot: '/path/to/typeshapes'`.
 
 Run the Cuis tests from the SUnit Test Runner, category `TypeShapes-Tests`.
 
+## Property-based tests: objects are their methods
+
+`TSMethodSetPropertyTest` checks three properties from Rémy and Vouillon,
+[Objective ML: An effective object-oriented extension to ML](https://caml.inria.fr/pub/papers/remy_vouillon-objective_ml-tapos98.pdf)
+(TAPOS 1998), the design behind OCaml's objects, on 100 random pairs of
+method sets: S, the methods an object has, and R, the methods a function calls.
+
+1. `fun o -> (o#r1, ..., o#rn)` is inferred, without annotations, as an open
+   object type `< r1 : 'a; ...; .. >` with exactly the methods R.
+2. An object with methods S fits that function if and only if R is a subset
+   of S. Extra methods never hurt; a missing one is always caught, as a clash
+   between the closed object S found and the open object R expected.
+3. TypeShapes draws S as a sealed puppet and R as a torn puppet in the
+   function's socket, with one button per method.
+
+A failure reports the seed and the smallest failing case, found by removing
+methods while the property still fails. Pointed at a wrong belief about duck
+typing ("an object fits if it shares one method with what the function
+calls"), it answers:
+
+```
+smallest: S = #('size'), R = #('size' 'color')
+OCaml:
+let obj_1 = object method size = 0 end;;
+let need_1 o = (o#size, o#color);;
+let ok_1 = need_1 obj_1;;
+```
+
 ## How it works
 
 ```
@@ -103,6 +131,16 @@ requirements, design and task list, and [.kiro/steering/](.kiro/steering/) for
 the product, tech and structure guidance. Kiro worked inside the live Cuis
 image through the Cuis MCP server: defining classes, running tests and taking
 screenshots of what it drew.
+
+Two hooks in [.kiro/hooks/](.kiro/hooks/) guard that live image, each born
+from a real problem during the build:
+
+- `block-superclass-change` (PreToolUse, Cuis tools) blocks code that sends
+  `superclass:` to a class. That call once swapped a superclass without
+  reshaping instances and segfaulted the VM.
+- `require-saved-typeshapes` (Stop) asks the running image, over its HTTP MCP
+  endpoint, whether the TypeShapes package has unsaved changes, and keeps
+  Kiro working until they are written to `cuis/TypeShapes.pck.st`.
 
 ## Third-party software and licence
 

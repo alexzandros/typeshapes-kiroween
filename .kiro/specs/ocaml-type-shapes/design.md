@@ -128,6 +128,15 @@ language, light text `#EDEDED`.
 - Morphs: `TSMorphTest` builds every morph for `tour.ml`, draws each onto an
   offscreen `VectorCanvas`, and asserts none is marked as failing.
 - Visual: screenshots of the Workbench on `tour.ml` saved under `docs/`.
+- Properties (Req 12): `TSMethodSetPropertyTest` generates 100 pairs of
+  method sets (S, R) from a fixed seed, writes three OCaml phrases per pair
+  (`obj_i`, `need_i`, `ok_i`) into one file, and runs the helper once per
+  property. Each property is a method answering nil or the reason it fails;
+  on failure the case is shrunk by removing methods while it still fails, and
+  the report gives the seed, the smallest case and its OCaml. Cuis has no
+  property-testing library, so the generator and shrinker are part of the
+  test class (about 15 methods).
+- Hooks (Req 13): shell scripts in `scripts/hooks/`, wired in `.kiro/hooks/`.
 
 ## Decisions
 
