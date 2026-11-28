@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "require-saved-typeshapes",
+      "description": "Before the agent stops, make sure the TypeShapes package in the live Cuis image has no unsaved changes.",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "scripts/hooks/require-saved-typeshapes.sh"
+      },
+      "timeout": 15,
+      "enabled": true
+    }
+  ]
+}

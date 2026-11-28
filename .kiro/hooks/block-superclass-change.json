@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-superclass-change",
+      "description": "Block Cuis tool calls that send superclass: to a class; that crashed the VM once. Use a full class definition instead.",
+      "trigger": "PreToolUse",
+      "matcher": "@Cuis",
+      "action": {
+        "type": "command",
+        "command": "scripts/hooks/block-superclass-change.sh"
+      },
+      "timeout": 10,
+      "enabled": true
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-'From Cuis7.9 [latest update: #8340] on 27 November 2026 at 4:42:20 pm'!
+'From Cuis7.9 [latest update: #8340] on 27 November 2026 at 7:18:02 pm'!
 'Description TypeShapes draws OCaml''s inferred types as shapes. It runs the oshapes helper (ocaml/ in the repository) through OSProcess and reads its JSON.'!
 !provides: 'TypeShapes' '0.0.0'!
 !requires: 'OSProcess' '0.0.0' '*.*.*'!

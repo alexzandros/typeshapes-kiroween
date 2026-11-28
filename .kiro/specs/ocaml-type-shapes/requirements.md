@@ -115,3 +115,34 @@ button, so that I see what OCaml infers without leaving the image.
    fresh folder with no OCaml installed on the PATH.
 7. The repository SHALL disclose the third-party software TypeShapes builds on
    and its licences (THIRD_PARTY.md), as the hackathon rules require.
+
+## Requirement 12: Objects are typed by the methods they have (property-based)
+
+Based on Rémy and Vouillon, "Objective ML: An effective object-oriented
+extension to ML" (TAPOS, 1998), the design behind OCaml's objects: an object's
+type is the set of its methods, and a function that calls methods gets an open
+object type `< m1 : 'a; ...; .. >` inferred without annotations.
+
+For randomly generated method sets S (an object's methods) and R (the methods
+a function calls), with a fixed, reportable seed:
+
+1. The inferred type of `fun o -> (o#r1, ..., o#rn)` SHALL be an open object
+   type whose methods are exactly R.
+2. Applying that function to an object with methods S SHALL type-check if and
+   only if R is a subset of S. WHEN it does not THEN the error SHALL be a
+   clash whose found type is the closed object with methods S and whose
+   expected type is the open object with methods R.
+3. The object SHALL be drawn as a sealed puppet with one button per method in
+   S; the function's socket SHALL hold a torn puppet with one button per
+   method in R; every diagram SHALL draw without errors.
+4. WHEN a property fails THEN the test SHALL report the seed and a smallest
+   failing case, found by removing methods while the property still fails.
+
+## Requirement 13: Kiro hooks guard the live image
+
+1. A PreToolUse hook SHALL block any Cuis MCP tool call whose code sends
+   `superclass:` to a class, with a message that tells the agent to send a full
+   class definition instead.
+2. A Stop hook SHALL keep the agent working while the TypeShapes package in the
+   live image has unsaved changes, and SHALL let it stop when Cuis is not
+   running.
