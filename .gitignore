@@ -10,3 +10,6 @@ Kiroween 2026_*
 dist/
 # Backups Cuis makes when it overwrites a package file
 cuis/*-.pck.*.st
+
+# Devpost submission drafts: video script, description, Kiro write-up
+submission/
